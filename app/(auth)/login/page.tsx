@@ -1,10 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import { getSessionPayload } from "@/lib/api/backend";
 
 export const metadata: Metadata = {
   title: "Login · Haji Mohamed Yunus Valibhoy Community Centre",
@@ -12,9 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function LoginPage() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get("valibhoy_session");
-  if (session?.value) {
+  const session = await getSessionPayload();
+  if (session) {
     redirect("/dashboard");
   }
 

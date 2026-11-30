@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getSessionPayload } from "@/lib/api/backend";
 
 export default async function HomePage() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get("valibhoy_session");
-  if (session?.value) {
+  const session = await getSessionPayload();
+  if (session) {
     redirect("/dashboard");
   }
   redirect("/login");
