@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
+import AppLoading from "@/components/common/AppLoading";
 
 interface LoginFormProps {
   className?: string;
@@ -168,8 +169,23 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
   }, [activeModal]);
 
   return (
-    <div
-      style={{
+    <>
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-[#FAF5EB]/90 backdrop-blur-xs flex items-center justify-center animate-fadeIn"
+        >
+          <AppLoading
+            message="Signing in..."
+            submessage="Valibhoy Community Centre"
+            size="lg"
+          />
+        </div>
+      )}
+
+      <div
+        style={{
         backgroundColor: "#FAF5EC",
         border: "1.5px solid rgba(226, 181, 68, 0.32)",
         borderRadius: "22px",
@@ -623,5 +639,6 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
         document.body
       )}
     </div>
+    </>
   );
 }

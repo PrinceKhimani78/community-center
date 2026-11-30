@@ -7,6 +7,7 @@ import { ArrowLeft, Camera, Check, CheckCircle2, Plus, Trash2 } from "lucide-rea
 import { useDashboard } from "@/lib/context/DashboardContext";
 import type { DepositDeductionItem, DepositRefundRecord, PaymentMode } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
+import AppLoading from "@/components/common/AppLoading";
 import { formatBookingCode } from "@/lib/utils/bookings";
 
 function DepositRefundContent() {
@@ -43,9 +44,12 @@ function DepositRefundContent() {
   if (loading && !currentRefund) {
     return (
       <PageShell hideHeader>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-10 text-center text-[#0B2A5B] font-semibold">
-          Loading deposit refund details...
-        </div>
+        <AppLoading
+          fullScreen={false}
+          size="md"
+          message="Loading deposit refund..."
+          submessage="Retrieving inspection and payment records"
+        />
       </PageShell>
     );
   }

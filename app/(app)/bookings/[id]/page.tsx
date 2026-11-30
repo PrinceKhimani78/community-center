@@ -22,6 +22,7 @@ import { useDashboard } from "@/lib/context/DashboardContext";
 import type { BookingRecord } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
+import AppLoading from "@/components/common/AppLoading";
 import {
   getTodayISO,
   formatBookingCode,
@@ -71,12 +72,12 @@ function BookingDetailsContent() {
   if (loading && !booking) {
     return (
       <PageShell hideHeader>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-12 text-center space-y-3">
-          <div className="w-8 h-8 border-3 border-[#0B2A5B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-[14px] font-semibold text-[#0B2A5B]">
-            Loading booking #{params.id}...
-          </p>
-        </div>
+        <AppLoading
+          fullScreen={false}
+          size="md"
+          message={`Loading booking #${params.id}...`}
+          submessage="Please wait while details are retrieved"
+        />
       </PageShell>
     );
   }
