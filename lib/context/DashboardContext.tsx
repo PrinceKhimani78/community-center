@@ -180,7 +180,11 @@ interface DashboardContextType {
       status?: MaintenanceTicket["status"];
     }
   ) => Promise<MaintenanceTicket>;
-  updateTicketStatus: (ticketId: string, status: MaintenanceTicket["status"]) => Promise<void>;
+  updateTicketStatus: (
+    ticketId: string,
+    status: MaintenanceTicket["status"],
+    extra?: { adminNote?: string; completionNote?: string }
+  ) => Promise<void>;
   setHallCheckItemStatus: (itemId: string, status: "OK" | "Issue", issueCost?: number, note?: string) => void;
   saveInspectionToDepositRefund: (
     bookingReceiptNo: string,
@@ -198,7 +202,11 @@ interface DashboardContextType {
   ) => Promise<{ booking: BookingRecord; unitsConsumed: number | null; electricityCharge: number }>;
   toggleMyCheckIn: (geo?: GeoCheckPayload, overrideReason?: string) => Promise<void>;
   addAdminAlert: (input: AdminAlertInput) => void;
-  decideApproval: (approvalId: string, decision: "Approved" | "Rejected") => Promise<void>;
+  decideApproval: (
+    approvalId: string,
+    decision: "Approved" | "Rejected",
+    adminNote?: string
+  ) => Promise<void>;
   markAllNotificationsRead: () => void;
   toggleNotificationRead: (notificationId: string) => void;
   toggleUserActive: (userId: string) => void;
@@ -1173,11 +1181,19 @@ export function DashboardProvider({
   );
 
   const updateTicketStatus = useCallback(
-    async (ticketId: string, status: MaintenanceTicket["status"]): Promise<void> => {
+    async (
+      ticketId: string,
+      status: MaintenanceTicket["status"],
+      extra?: { adminNote?: string; completionNote?: string }
+    ): Promise<void> => {
       const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          ...(extra?.adminNote ? { adminNote: extra.adminNote } : {}),
+          ...(extra?.completionNote ? { completionNote: extra.completionNote } : {}),
+        }),
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
@@ -1533,19 +1549,27 @@ export function DashboardProvider({
   );
 
   const decideApproval = useCallback(
-    async (approvalId: string, decision: "Approved" | "Rejected"): Promise<void> => {
+    async (
+      approvalId: string,
+      decision: "Approved" | "Rejected",
+      adminNote?: string
+    ): Promise<void> => {
       if (role !== "admin") {
         setWriteError("Only Admin can decide approval requests.");
         return;
       }
       setWriteError(null);
       const target = approvals.find((a) => a.id === approvalId);
+      const cleanNote = adminNote?.trim() || undefined;
 
       try {
         const res = await fetch(`/api/approvals/${encodeURIComponent(approvalId)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: decision }),
+          body: JSON.stringify({
+            status: decision,
+            ...(cleanNote ? { adminNote: cleanNote } : {}),
+          }),
         });
         const payload = await res.json().catch(() => null);
         if (!res.ok) {
@@ -1556,7 +1580,11 @@ export function DashboardProvider({
         }
 
         setApprovals((prev) =>
-          prev.map((a) => (a.id === approvalId ? { ...a, status: decision } : a))
+          prev.map((a) =>
+            a.id === approvalId
+              ? { ...a, status: decision, ...(cleanNote ? { adminNote: cleanNote } : {}) }
+              : a
+          )
         );
         if (target) {
           if (target.type === "Booking" || target.type === "Free Hall Use") {

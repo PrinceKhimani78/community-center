@@ -33,7 +33,11 @@ import { formatBookingCode } from "@/lib/utils/bookings";
 interface ApprovalDetailModalProps {
   item: ApprovalItem | null;
   onClose: () => void;
-  onDecide: (approvalId: string, decision: "Approved" | "Rejected") => Promise<void> | void;
+  onDecide: (
+    approvalId: string,
+    decision: "Approved" | "Rejected",
+    adminNote?: string
+  ) => Promise<void> | void;
   bookings: BookingRecord[];
   payments: PaymentRecord[];
   expenses: ExpenseRecord[];
@@ -72,7 +76,12 @@ export default function ApprovalDetailModal({
   const [ticketPhotos, setTicketPhotos] = useState<StoredPhoto[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<StoredPhoto | null>(null);
+  const [adminNote, setAdminNote] = useState("");
   const [submitting, setSubmitting] = useState<"Approved" | "Rejected" | null>(null);
+
+  useEffect(() => {
+    setAdminNote(item?.adminNote || "");
+  }, [item?.id, item?.adminNote]);
 
   const refNo = item?.referenceNo || "";
   const refUpper = refNo.toUpperCase();
@@ -198,7 +207,7 @@ export default function ApprovalDetailModal({
   const handleDecision = async (decision: "Approved" | "Rejected") => {
     setSubmitting(decision);
     try {
-      await onDecide(item.id, decision);
+      await onDecide(item.id, decision, adminNote.trim() || undefined);
       onClose();
     } finally {
       setSubmitting(null);
@@ -254,6 +263,18 @@ export default function ApprovalDetailModal({
             <DetailRow label="Requested By" value={item.requester} />
             <DetailRow label="Current Status" value={item.status} />
           </div>
+
+          {/* Saved Admin Note (if already decided) */}
+          {item.status !== "Pending" && item.adminNote && (
+            <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#1D4ED8] mb-1">
+                Admin Note / Instructions{item.decidedBy ? ` · by ${item.decidedBy}` : ""}
+              </div>
+              <p className="text-[13.5px] font-medium text-[#0B2A5B] whitespace-pre-wrap">
+                {item.adminNote}
+              </p>
+            </div>
+          )}
 
           {/* 1. Maintenance Ticket (Repair Cost / Hall Block) */}
           {linkedTicket && (
@@ -627,6 +648,22 @@ export default function ApprovalDetailModal({
             </div>
           )}
         </div>
+
+        {/* Admin Communication Field (Pending only) */}
+        {item.status === "Pending" && (
+          <div className="px-6 py-3 bg-white border-t border-[#EFE4CC]">
+            <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1.5">
+              Message / Instructions to Manager (Optional — sent via notification)
+            </label>
+            <textarea
+              rows={2}
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              placeholder="e.g. Approved up to ₹5,000, use Shree Electricals quote and upload photo after completion."
+              className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 py-2 text-[13px] text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+            />
+          </div>
+        )}
 
         {/* Footer Actions */}
         <div className="px-6 py-4 bg-[#FAF7F2] border-t border-[#EFE4CC] flex flex-wrap items-center justify-between gap-3">

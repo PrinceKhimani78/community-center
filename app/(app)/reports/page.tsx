@@ -1,14 +1,8 @@
 "use client";
 
 import React from "react";
-import AdminHub from "@/components/features/AdminHub";
+import ReportsView from "@/components/features/ReportsView";
 
 export default function ReportsPage() {
-  return (
-    <AdminHub
-      initialTab="reports"
-      title="Reports & Export"
-      subtitle="View booking and money summaries or print / download CSV."
-    />
-  );
+  return <ReportsView />;
 }

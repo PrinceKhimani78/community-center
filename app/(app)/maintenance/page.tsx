@@ -3,7 +3,20 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ClipboardCheck, Image as ImageIcon, Loader2, Plus, Search, X } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  MessageSquare,
+  Play,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import type { MaintenanceTicket, StoredPhoto } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
@@ -68,21 +81,27 @@ function MaintenanceContent() {
     activeIdx: number;
   } | null>(null);
   const [loadingTicketId, setLoadingTicketId] = useState<string | null>(null);
+  const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [modalAdminNote, setModalAdminNote] = useState("");
+  const [modalCompletionNote, setModalCompletionNote] = useState("");
   const [photoCache, setPhotoCache] = useState<Record<string, StoredPhoto[]>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const openTicketPhotos = async (t: MaintenanceTicket) => {
+  const selectedTicket = useMemo(
+    () => (selectedTicketId ? tickets.find((t) => t.id === selectedTicketId) || null : null),
+    [tickets, selectedTicketId]
+  );
+
+  const fetchPhotosForTicket = async (t: MaintenanceTicket): Promise<StoredPhoto[]> => {
     const cached = photoCache[t.id];
-    if (cached && cached.length > 0) {
-      setGalleryTicket({ ticketNo: t.ticketNo, title: t.title, photos: cached, activeIdx: 0 });
-      return;
-    }
+    if (cached && cached.length > 0) return cached;
     const inline = getInlinePhotos(t.photos);
     if (inline.length > 0) {
       setPhotoCache((prev) => ({ ...prev, [t.id]: inline }));
-      setGalleryTicket({ ticketNo: t.ticketNo, title: t.title, photos: inline, activeIdx: 0 });
-      return;
+      return inline;
     }
+    if (getTicketPhotoCount(t) === 0) return [];
     setLoadingTicketId(t.id);
     setActionError(null);
     try {
@@ -92,28 +111,52 @@ function MaintenanceContent() {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setActionError(data?.message || "Could not load ticket photos.");
-        return;
+        return [];
       }
       const loaded = getInlinePhotos(data?.photos);
-      if (loaded.length === 0) {
-        setActionError("No valid image data found for this ticket.");
-        return;
+      if (loaded.length > 0) {
+        setPhotoCache((prev) => ({ ...prev, [t.id]: loaded }));
       }
-      setPhotoCache((prev) => ({ ...prev, [t.id]: loaded }));
-      setGalleryTicket({ ticketNo: t.ticketNo, title: t.title, photos: loaded, activeIdx: 0 });
+      return loaded;
     } catch {
       setActionError("Network error loading ticket photos.");
+      return [];
     } finally {
       setLoadingTicketId(null);
     }
   };
 
-  const handleStatusChange = async (ticketId: string, nextStatus: MaintenanceTicket["status"]) => {
+  const openTicketPhotos = async (t: MaintenanceTicket) => {
+    const loaded = await fetchPhotosForTicket(t);
+    if (loaded.length === 0) {
+      setActionError("No valid image data found for this ticket.");
+      return;
+    }
+    setGalleryTicket({ ticketNo: t.ticketNo, title: t.title, photos: loaded, activeIdx: 0 });
+  };
+
+  const openTicketDetail = (t: MaintenanceTicket) => {
+    setSelectedTicketId(t.id);
+    setModalAdminNote(t.adminNote || "");
+    setModalCompletionNote(t.completionNote || "");
+    if (getTicketPhotoCount(t) > 0 && !photoCache[t.id]) {
+      void fetchPhotosForTicket(t);
+    }
+  };
+
+  const handleStatusChange = async (
+    ticketId: string,
+    nextStatus: MaintenanceTicket["status"],
+    extra?: { adminNote?: string; completionNote?: string }
+  ) => {
     setActionError(null);
+    setUpdatingTicketId(ticketId);
     try {
-      await updateTicketStatus(ticketId, nextStatus);
+      await updateTicketStatus(ticketId, nextStatus, extra);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Could not update ticket status.");
+    } finally {
+      setUpdatingTicketId(null);
     }
   };
 
@@ -262,49 +305,135 @@ function MaintenanceContent() {
 
         {/* MOBILE CARDS */}
         <div className="md:hidden space-y-3">
-          {rows.map((t) => (
-            <div
-              key={t.id}
-              className="bg-white rounded-2xl border border-[#EFE4CC] p-4 space-y-2.5 shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-bold text-[#0B2A5B] text-[15px]">{t.title}</div>
-                  <div className="notranslate text-[12px] text-[#5B6474]">{t.ticketNo}</div>
-                </div>
-                <StatusBadge status={t.status} />
-              </div>
-              {isAdmin && (
-                <div className="text-[12.5px] text-[#5B6474]">
-                  {t.category}
-                  {t.subCategory ? ` › ${t.subCategory}` : ""} · {t.location}
-                </div>
-              )}
-              {getTicketPhotoCount(t) > 0 && (
-                <button
-                  type="button"
-                  disabled={loadingTicketId === t.id}
-                  onClick={() => void openTicketPhotos(t)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF5EB] border border-[#E5D9BF] text-[#0B2A5B] text-[12px] font-bold cursor-pointer hover:bg-[#FEF5DD]/60"
-                >
-                  {loadingTicketId === t.id ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <ImageIcon className="w-3.5 h-3.5 text-[#C9971C]" />
-                  )}
-                  <span>
-                    View {getTicketPhotoCount(t)} photo{getTicketPhotoCount(t) > 1 ? "s" : ""}
-                  </span>
-                </button>
-              )}
-              <div className="flex items-center justify-between pt-1.5 border-t border-[#F1ECE1] text-[12.5px]">
-                <span className="notranslate font-bold text-[#0B2A5B]">
-                  ₹{t.estimatedCost.toLocaleString("en-IN")}
-                </span>
-                <StatusBadge status={t.priority} />
-              </div>
+          {rows.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13.5px] text-[#5B6474]">
+              No maintenance requests match this filter.
             </div>
-          ))}
+          ) : (
+            rows.map((t) => {
+              const isBusy = updatingTicketId === t.id;
+              return (
+                <div
+                  key={t.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openTicketDetail(t)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openTicketDetail(t);
+                    }
+                  }}
+                  className="bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] p-4 space-y-2.5 shadow-2xs cursor-pointer transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-[#0B2A5B] text-[15px]">{t.title}</div>
+                      <div className="notranslate text-[12px] text-[#5B6474]">{t.ticketNo}</div>
+                    </div>
+                    <StatusBadge status={t.status} />
+                  </div>
+                  <div className="text-[12.5px] text-[#5B6474]">
+                    {t.category}
+                    {t.subCategory ? ` › ${t.subCategory}` : ""} · {t.location}
+                  </div>
+                  {t.adminNote && (
+                    <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2 text-[12px] text-[#0B2A5B] flex items-start gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#1D4ED8] mt-0.5 shrink-0" />
+                      <span>
+                        <strong className="text-[#1D4ED8]">Admin:</strong> {t.adminNote}
+                      </span>
+                    </div>
+                  )}
+                  {getTicketPhotoCount(t) > 0 && (
+                    <button
+                      type="button"
+                      disabled={loadingTicketId === t.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void openTicketPhotos(t);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF5EB] border border-[#E5D9BF] text-[#0B2A5B] text-[12px] font-bold cursor-pointer hover:bg-[#FEF5DD]/60"
+                    >
+                      {loadingTicketId === t.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-3.5 h-3.5 text-[#C9971C]" />
+                      )}
+                      <span>
+                        View {getTicketPhotoCount(t)} photo{getTicketPhotoCount(t) > 1 ? "s" : ""}
+                      </span>
+                    </button>
+                  )}
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[#F1ECE1] text-[12.5px]">
+                    <span className="notranslate font-bold text-[#0B2A5B]">
+                      ₹{t.estimatedCost.toLocaleString("en-IN")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={t.priority} />
+                      <span className="text-[11.5px] font-semibold text-[#C9971C]">Details →</span>
+                    </div>
+                  </div>
+
+                  {/* Mobile Next-Step Action Buttons */}
+                  {((t.status === "Pending" && isAdmin) ||
+                    t.status === "Approved" ||
+                    t.status === "In Progress") && (
+                    <div
+                      className="pt-2 flex flex-wrap items-center gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {t.status === "Pending" && isAdmin && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleStatusChange(t.id, "Approved")}
+                          className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#1D4ED8] text-white text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" />
+                          )}
+                          <span>Approve</span>
+                        </button>
+                      )}
+                      {t.status === "Approved" && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleStatusChange(t.id, "In Progress")}
+                          className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#6D28D9] text-white text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Play className="w-3.5 h-3.5" />
+                          )}
+                          <span>Start Work</span>
+                        </button>
+                      )}
+                      {t.status === "In Progress" && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleStatusChange(t.id, "Completed")}
+                          className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#15803D] text-white text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>Mark Completed</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
 
         {/* DESKTOP TABLE (matches 4.13) */}
@@ -339,12 +468,21 @@ function MaintenanceContent() {
                   </tr>
                 ) : (
                   rows.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#FAF7F2]/70 transition-colors">
+                    <tr
+                      key={t.id}
+                      onClick={() => openTicketDetail(t)}
+                      className="hover:bg-[#FAF7F2]/80 transition-colors cursor-pointer"
+                    >
                       <td className="py-3.5 px-5">
                         <div className="font-bold text-[#0B2A5B]">{t.title}</div>
                         <div className="notranslate text-[11.5px] text-[#5B6474]">
                           {t.ticketNo}
                         </div>
+                        {t.adminNote && (
+                          <div className="mt-1 text-[11.5px] text-[#1D4ED8] font-medium truncate max-w-[260px]">
+                            Admin: {t.adminNote}
+                          </div>
+                        )}
                       </td>
                       {isAdmin && (
                         <td className="py-3.5 px-3 text-[#14213D]">
@@ -391,34 +529,40 @@ function MaintenanceContent() {
                         <div>{t.dateLabel}</div>
                         <div>by {t.raisedBy}</div>
                       </td>
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-2">
                           <StatusBadge status={t.status} />
                           {t.status === "Pending" && isAdmin && (
                             <button
                               type="button"
+                              disabled={updatingTicketId === t.id}
                               onClick={() => void handleStatusChange(t.id, "Approved")}
-                              className="text-[11.5px] font-bold text-[#1D4ED8] hover:underline cursor-pointer"
+                              className="text-[11.5px] font-bold text-[#1D4ED8] hover:underline cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
                             >
-                              Approve
+                              {updatingTicketId === t.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                              <span>Approve</span>
                             </button>
                           )}
                           {t.status === "Approved" && (
                             <button
                               type="button"
+                              disabled={updatingTicketId === t.id}
                               onClick={() => void handleStatusChange(t.id, "In Progress")}
-                              className="text-[11.5px] font-bold text-[#6D28D9] hover:underline cursor-pointer"
+                              className="text-[11.5px] font-bold text-[#6D28D9] hover:underline cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
                             >
-                              Start
+                              {updatingTicketId === t.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                              <span>Start Work</span>
                             </button>
                           )}
                           {t.status === "In Progress" && (
                             <button
                               type="button"
+                              disabled={updatingTicketId === t.id}
                               onClick={() => void handleStatusChange(t.id, "Completed")}
-                              className="text-[11.5px] font-bold text-[#15803D] hover:underline cursor-pointer"
+                              className="text-[11.5px] font-bold text-[#15803D] hover:underline cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
                             >
-                              Close
+                              {updatingTicketId === t.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                              <span>Mark Completed</span>
                             </button>
                           )}
                         </div>
@@ -431,6 +575,303 @@ function MaintenanceContent() {
           </div>
         </div>
       </div>
+
+      {/* Ticket Detail & Workflow Modal */}
+      {selectedTicket && (
+        <div
+          onClick={() => setSelectedTicketId(null)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Ticket ${selectedTicket.ticketNo}`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-4 bg-[#FAF7F2] border-b border-[#EFE4CC] flex items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="notranslate text-[12px] font-bold text-[#5B6474]">
+                    {selectedTicket.ticketNo}
+                  </span>
+                  <StatusBadge status={selectedTicket.status} />
+                  <StatusBadge status={selectedTicket.priority} />
+                </div>
+                <h2 className="text-[17px] font-extrabold text-[#0B2A5B] leading-snug">
+                  {selectedTicket.title}
+                </h2>
+                <div className="text-[12.5px] text-[#5B6474]">
+                  {selectedTicket.category}
+                  {selectedTicket.subCategory ? ` › ${selectedTicket.subCategory}` : ""} ·{" "}
+                  {selectedTicket.location}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTicketId(null)}
+                aria-label="Close ticket details"
+                className="w-8 h-8 rounded-full bg-white border border-[#EFE4CC] text-[#0B2A5B] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3 py-2">
+                  <div className="text-[10.5px] font-semibold uppercase text-[#7A8291]">
+                    Estimated Cost
+                  </div>
+                  <div className="notranslate text-[14px] font-extrabold text-[#0B2A5B]">
+                    ₹{selectedTicket.estimatedCost.toLocaleString("en-IN")}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3 py-2">
+                  <div className="text-[10.5px] font-semibold uppercase text-[#7A8291]">
+                    Raised By
+                  </div>
+                  <div className="text-[13px] font-bold text-[#0B2A5B]">
+                    {selectedTicket.raisedBy}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3 py-2">
+                  <div className="text-[10.5px] font-semibold uppercase text-[#7A8291]">
+                    Date
+                  </div>
+                  <div className="text-[13px] font-bold text-[#0B2A5B]">
+                    {selectedTicket.dateLabel}
+                  </div>
+                </div>
+              </div>
+
+              {selectedTicket.adminNote && (
+                <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#1D4ED8] mb-1">
+                    Admin Instructions / Note
+                  </div>
+                  <p className="text-[13px] font-medium text-[#0B2A5B] whitespace-pre-wrap">
+                    {selectedTicket.adminNote}
+                  </p>
+                </div>
+              )}
+
+              {selectedTicket.completionNote && (
+                <div className="rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] p-3.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#15803D] mb-1">
+                    Completion Note
+                  </div>
+                  <p className="text-[13px] font-medium text-[#14213D] whitespace-pre-wrap">
+                    {selectedTicket.completionNote}
+                  </p>
+                </div>
+              )}
+
+              {selectedTicket.description && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#7A8291] mb-1">
+                    Description
+                  </div>
+                  <p className="text-[13px] text-[#14213D] whitespace-pre-wrap">
+                    {selectedTicket.description}
+                  </p>
+                </div>
+              )}
+
+              {selectedTicket.blockHall && (
+                <div className="rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] p-3 text-[12.5px] text-[#4C1D95] flex items-center gap-2">
+                  <Calendar className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Hall Block:</strong> {selectedTicket.blockDateISO}{" "}
+                    {selectedTicket.blockFrom && selectedTicket.blockTo
+                      ? `(${selectedTicket.blockFrom} – ${selectedTicket.blockTo})`
+                      : ""}
+                  </span>
+                </div>
+              )}
+
+              {selectedTicket.quotations && selectedTicket.quotations.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#0B2A5B]">
+                    <FileText className="w-3.5 h-3.5 text-[#C9971C]" />
+                    <span>Vendor Quotations ({selectedTicket.quotations.length})</span>
+                  </div>
+                  <div className="rounded-xl border border-[#EFE4CC] divide-y divide-[#EFE4CC]">
+                    {selectedTicket.quotations.map((q) => (
+                      <div
+                        key={q.id}
+                        className="px-3.5 py-2 flex items-center justify-between text-[13px]"
+                      >
+                        <span className="font-semibold text-[#0B2A5B]">{q.vendor}</span>
+                        <span className="notranslate font-bold text-[#0B2A5B]">
+                          ₹{Number(q.amount || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {getTicketPhotoCount(selectedTicket) > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#0B2A5B]">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#C9971C]" />
+                    <span>Photos ({getTicketPhotoCount(selectedTicket)})</span>
+                  </div>
+                  {loadingTicketId === selectedTicket.id ? (
+                    <div className="flex items-center gap-2 text-[12.5px] text-[#5B6474] py-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Loading photos...</span>
+                    </div>
+                  ) : (photoCache[selectedTicket.id] || getInlinePhotos(selectedTicket.photos)).length > 0 ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {(photoCache[selectedTicket.id] || getInlinePhotos(selectedTicket.photos)).map(
+                        (ph, idx) => (
+                          <button
+                            key={ph.id}
+                            type="button"
+                            onClick={() =>
+                              setGalleryTicket({
+                                ticketNo: selectedTicket.ticketNo,
+                                title: selectedTicket.title,
+                                photos:
+                                  photoCache[selectedTicket.id] ||
+                                  getInlinePhotos(selectedTicket.photos),
+                                activeIdx: idx,
+                              })
+                            }
+                            className="aspect-square rounded-xl overflow-hidden border border-[#EFE4CC] cursor-pointer"
+                          >
+                            <img
+                              src={ph.dataUrl}
+                              alt={ph.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        )
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {/* Optional Admin Note when Pending & Admin */}
+              {selectedTicket.status === "Pending" && isAdmin && (
+                <div>
+                  <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
+                    Instructions / Note for Manager (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={modalAdminNote}
+                    onChange={(e) => setModalAdminNote(e.target.value)}
+                    placeholder="Add instructions or budget note for the Manager..."
+                    className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 py-2 text-[13px]"
+                  />
+                </div>
+              )}
+
+              {/* Optional Completion Note when In Progress */}
+              {selectedTicket.status === "In Progress" && (
+                <div>
+                  <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
+                    Completion Note (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={modalCompletionNote}
+                    onChange={(e) => setModalCompletionNote(e.target.value)}
+                    placeholder="Summary of repair completed, final vendor bill, etc."
+                    className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 py-2 text-[13px]"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 bg-[#FAF7F2] border-t border-[#EFE4CC] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="text-[12px] text-[#5B6474]">
+                {selectedTicket.status === "Pending" && !isAdmin
+                  ? "Waiting for Admin approval."
+                  : selectedTicket.status === "Approved"
+                    ? "Next step: Start work when technician begins."
+                    : selectedTicket.status === "In Progress"
+                      ? "Next step: Mark completed once work finishes."
+                      : "Ticket closed."}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {selectedTicket.status === "Pending" && isAdmin && (
+                  <button
+                    type="button"
+                    disabled={updatingTicketId === selectedTicket.id}
+                    onClick={async () => {
+                      await handleStatusChange(selectedTicket.id, "Approved", {
+                        adminNote: modalAdminNote.trim() || undefined,
+                      });
+                      setSelectedTicketId(null);
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {updatingTicketId === selectedTicket.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                    <span>Approve Request</span>
+                  </button>
+                )}
+
+                {selectedTicket.status === "Approved" && (
+                  <button
+                    type="button"
+                    disabled={updatingTicketId === selectedTicket.id}
+                    onClick={async () => {
+                      await handleStatusChange(selectedTicket.id, "In Progress");
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#6D28D9] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {updatingTicketId === selectedTicket.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                    <span>Start Work</span>
+                  </button>
+                )}
+
+                {selectedTicket.status === "In Progress" && (
+                  <button
+                    type="button"
+                    disabled={updatingTicketId === selectedTicket.id}
+                    onClick={async () => {
+                      await handleStatusChange(selectedTicket.id, "Completed", {
+                        completionNote: modalCompletionNote.trim() || undefined,
+                      });
+                      setSelectedTicketId(null);
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {updatingTicketId === selectedTicket.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
+                    <span>Mark Completed</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedTicketId(null)}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-[#EFE4CC] text-[#0B2A5B] text-[13px] font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {galleryTicket && galleryTicket.photos[galleryTicket.activeIdx] && (
         <div

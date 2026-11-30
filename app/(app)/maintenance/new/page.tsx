@@ -53,11 +53,11 @@ export default function NewMaintenanceRequestPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
-  const [estimatedCost, setEstimatedCost] = useState(0);
+  const [estimatedCost, setEstimatedCost] = useState("");
   const [quotations, setQuotations] = useState<MaintenanceQuotation[]>([]);
   const [showAddQuote, setShowAddQuote] = useState(false);
   const [quoteVendor, setQuoteVendor] = useState("");
-  const [quoteAmount, setQuoteAmount] = useState(0);
+  const [quoteAmount, setQuoteAmount] = useState("");
 
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
   const [compressingPhotos, setCompressingPhotos] = useState(false);
@@ -101,10 +101,11 @@ export default function NewMaintenanceRequestPage() {
         id: `q-${Date.now()}`,
         vendor: quoteVendor.trim(),
         fileName: "vendor-quote.pdf",
-        amount: Number(quoteAmount || 0),
+        amount: Math.max(0, Number(quoteAmount || 0)),
       },
     ]);
     setQuoteVendor("");
+    setQuoteAmount("");
     setShowAddQuote(false);
   };
 
@@ -373,10 +374,14 @@ export default function NewMaintenanceRequestPage() {
                   Estimated Cost (₹)
                 </label>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
+                  inputMode="numeric"
                   value={estimatedCost}
-                  onChange={(e) => setEstimatedCost(Number(e.target.value))}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                    setEstimatedCost(cleaned);
+                  }}
+                  placeholder="0"
                   style={{ minHeight: "44px" }}
                   className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3.5 text-[14px] font-bold text-[#0B2A5B]"
                 />
@@ -445,10 +450,11 @@ export default function NewMaintenanceRequestPage() {
                         Quote (₹)
                       </label>
                       <input
-                        type="number"
-                        min={1}
+                        type="text"
+                        inputMode="numeric"
                         value={quoteAmount}
-                        onChange={(e) => setQuoteAmount(Number(e.target.value))}
+                        onChange={(e) => setQuoteAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                        placeholder="0"
                         className="w-full h-9 rounded-lg border border-[#E5D9BF] bg-white px-2.5 text-[13px] font-bold"
                       />
                     </div>

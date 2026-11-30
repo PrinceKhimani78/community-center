@@ -189,6 +189,8 @@ export interface MaintenanceTicket {
   blockDateISO?: string;
   blockFrom?: string;
   blockTo?: string;
+  adminNote?: string;
+  completionNote?: string;
 }
 
 export interface HallCheckItem {
@@ -246,6 +248,9 @@ export interface ApprovalItem {
   requester: string;
   referenceNo: string;
   status: "Pending" | "Approved" | "Rejected";
+  adminNote?: string;
+  decidedBy?: string;
+  decidedAt?: string;
 }
 
 export interface NotificationRecord {

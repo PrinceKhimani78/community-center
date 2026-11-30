@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
-import { Download, FileText, Printer } from "lucide-react";
+import { Calendar, Download, FileText, Info, MapPin, Phone, Printer, ShieldCheck, User } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import PageShell from "@/components/common/PageShell";
 import { countBookingDays, formatBookingCode, getBookingBalance } from "@/lib/utils/bookings";
@@ -25,7 +25,7 @@ export default function InvoicesReceiptsView({
   initialBookingId,
   initialType = "invoice",
 }: InvoicesReceiptsViewProps) {
-  const { bookings, applicants, payments, refunds } = useDashboard();
+  const { bookings, applicants, payments, refunds, systemSettings } = useDashboard();
 
   const [docType, setDocType] = useState<DocumentType>(initialType);
   const [selectedBookingNo, setSelectedBookingNo] = useState<string>(() => {
@@ -35,7 +35,7 @@ export default function InvoicesReceiptsView({
       );
       if (found) return found.receiptNo;
     }
-    return bookings[0]?.receiptNo || "1048";
+    return bookings[0]?.receiptNo || "1056";
   });
 
   const booking = useMemo(
@@ -44,27 +44,69 @@ export default function InvoicesReceiptsView({
   );
 
   const customer = useMemo(
-    () => applicants.find((a) => a.id === booking.applicantId),
+    () => applicants.find((a) => a.id === booking?.applicantId),
     [applicants, booking]
   );
 
   const bookingPayments = useMemo(
     () =>
-      payments.filter(
-        (p) => p.bookingReceiptNo === booking.receiptNo || p.bookingId === booking.id
-      ),
+      booking
+        ? payments.filter(
+            (p) => p.bookingReceiptNo === booking.receiptNo || p.bookingId === booking.id
+          )
+        : [],
     [payments, booking]
   );
 
   const relatedRefund = useMemo(
-    () => refunds.find((r) => r.bookingReceiptNo === booking.receiptNo),
+    () => (booking ? refunds.find((r) => r.bookingReceiptNo === booking.receiptNo) : undefined),
     [refunds, booking]
   );
 
   const activeDocMeta = DOC_TYPES.find((d) => d.id === docType) || DOC_TYPES[0];
+
+  if (!booking) {
+    return (
+      <PageShell hideHeader>
+        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[#5B6474]">
+          No bookings found to generate an invoice.
+        </div>
+      </PageShell>
+    );
+  }
+
   const days = countBookingDays(booking.dateISO, booking.endDateISO);
   const totalBilled = booking.isFreeUse ? 0 : booking.rent + booking.deposit;
   const balanceDue = getBookingBalance(booking);
+
+  // Electricity & damage deductions (if recorded)
+  const hasMeter =
+    booking.meterOpeningUnit !== undefined &&
+    booking.meterClosingUnit !== undefined &&
+    !booking.electricityWaived;
+  const meterUnitsDiff = hasMeter
+    ? Math.max(0, Number(booking.meterClosingUnit) - Number(booking.meterOpeningUnit))
+    : 0;
+  const elecRate = booking.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 12;
+  const elecItemFromRefund = relatedRefund?.deductionItems?.find((d) =>
+    d.item.toLowerCase().includes("electricity")
+  );
+  const electricityCharge = elecItemFromRefund
+    ? Number(elecItemFromRefund.amount || 0)
+    : hasMeter
+      ? Math.round(meterUnitsDiff * elecRate)
+      : 0;
+  const otherDeductionItems = (relatedRefund?.deductionItems || []).filter(
+    (d) => !d.item.toLowerCase().includes("electricity")
+  );
+  const otherDeductionsTotal =
+    otherDeductionItems.length > 0
+      ? otherDeductionItems.reduce((s, d) => s + Number(d.amount || 0), 0)
+      : Math.max(0, (relatedRefund?.deductionAmount || 0) - electricityCharge);
+
+  const centreName = systemSettings.centreName || "Haji Mohamed Yunus Valibhoy Community Centre";
+  const centreLocation = systemSettings.centreLocation || "Dhari, Gujarat, India";
+  const centrePhone = systemSettings.centrePhone?.trim();
 
   const handlePrintOrPdf = () => {
     window.print();
@@ -75,10 +117,10 @@ export default function InvoicesReceiptsView({
       <div className="space-y-4">
         <div className="no-print">
           <div className="text-[12px] font-medium text-[#5B6474]">
-            Finance · Invoice generator
+            Finance · Invoice &amp; receipt generator
           </div>
           <h1 style={{ color: "#0B2A5B", fontSize: "23px", fontWeight: 700 }}>
-            Invoices & Receipts
+            Invoices &amp; Receipts
           </h1>
         </div>
 
@@ -150,267 +192,522 @@ export default function InvoicesReceiptsView({
                 <Printer className="w-4 h-4" />
                 <span>Print</span>
               </button>
-
-              <p className="text-[12px] text-[#5B6474] leading-relaxed">
-                WhatsApp / Email sharing arrives with Phase 2 notifications.
-              </p>
             </div>
           </aside>
 
           {/* RIGHT 8 COLS — A4 PRINTABLE DOCUMENT PREVIEW */}
           <div className="lg:col-span-8">
             <div
-              style={{
-                backgroundColor: "#FFFFFF",
-                border: "1.5px solid #EFE4CC",
-                borderTop: "5px solid #0B2A5B",
-                borderRadius: "18px",
-                padding: "clamp(20px, 4vw, 38px)",
-              }}
-              className="shadow-md space-y-6"
+              className="bg-white rounded-[18px] border border-[#DCE4EE] shadow-md overflow-hidden print:shadow-none print:border-0"
+              style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
             >
-              {/* Letterhead */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E2B544] pb-5">
-                <div className="flex items-center gap-3.5">
-                  <Image
-                    src="/logo.png"
-                    alt="Valibhoy Community Centre logo"
-                    width={62}
-                    height={62}
-                    className="rounded-full object-contain border border-[#E2B544] shrink-0"
-                  />
-                  <div>
-                    <h2 className="text-[16.5px] font-bold text-[#0B2A5B] leading-snug">
-                      Haji Mohamed Yunus Valibhoy Community Centre
-                    </h2>
-                    <p lang="gu" className="notranslate text-[13px] font-bold text-[#C9971C]">
-                      હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
-                    </p>
-                    <p className="text-[12px] text-[#5B6474] mt-0.5">
-                      Dhari, Gujarat, India · [CENTRE PHONE]
-                    </p>
+              {/* TOP LETTERHEAD WITH WAVE ACCENT */}
+              <div className="relative bg-gradient-to-r from-[#F8FAFD] via-white to-[#EEF4FB] px-6 sm:px-9 pt-6 pb-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                  <div className="flex items-center gap-3.5">
+                    <Image
+                      src="/logo.png"
+                      alt="Valibhoy Community Centre logo"
+                      width={68}
+                      height={68}
+                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs"
+                    />
+                    <div>
+                      <h2 className="text-[17px] sm:text-[18.5px] font-extrabold text-[#0B2A5B] leading-tight">
+                        {centreName}
+                      </h2>
+                      <p lang="gu" className="notranslate text-[13.5px] font-bold text-[#15803D] mt-0.5">
+                        હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#475569] mt-1 font-medium">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 text-[#0B2A5B]" />
+                          {centreLocation}
+                        </span>
+                        {centrePhone && (
+                          <span className="notranslate inline-flex items-center gap-1">
+                            <Phone className="w-3.5 h-3.5 text-[#0B2A5B]" />
+                            {centrePhone}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="sm:text-right shrink-0">
-                  <div className="text-[20px] font-extrabold text-[#0B2A5B] tracking-tight">
-                    {activeDocMeta.heading}
-                  </div>
-                  <div className="notranslate text-[12.5px] font-bold text-[#5B6474] mt-0.5">
-                    No. {activeDocMeta.prefix}
-                    {booking.receiptNo.padStart(4, "0")}
-                  </div>
-                  <div className="text-[12px] text-[#5B6474]">
-                    Date: {booking.createdAtLabel?.split(",")[0] || "20 Oct 2026"}
-                  </div>
-                </div>
+                {/* Top Curved Wave SVG (Green + Navy) */}
+                <svg
+                  viewBox="0 0 800 38"
+                  preserveAspectRatio="none"
+                  className="absolute bottom-0 left-0 w-full h-7 pointer-events-none"
+                >
+                  <path
+                    d="M0,12 C220,38 520,-6 800,20 L800,38 L0,38 Z"
+                    fill="#74B72E"
+                    fillOpacity="0.92"
+                  />
+                  <path
+                    d="M0,20 C260,42 540,4 800,26 L800,38 L0,38 Z"
+                    fill="#0B2A5B"
+                  />
+                  <path
+                    d="M0,29 C280,44 560,14 800,32 L800,38 L0,38 Z"
+                    fill="#FFFFFF"
+                  />
+                </svg>
               </div>
 
-              {/* Billed To & Booking Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13.5px]">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#C9971C]">
-                    {docType === "refund"
-                      ? "Refunded To"
-                      : docType === "invoice"
-                      ? "Billed To"
-                      : "Received From"}
+              <div className="px-6 sm:px-9 py-5 space-y-5">
+                {/* INVOICE / RECEIPT PILL TITLE + META */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-[1.5px] bg-[#CBD5E1]" />
+                    <span className="px-6 py-1.5 rounded-full bg-[#0B2A5B] text-white text-[15px] font-extrabold tracking-wider shadow-xs">
+                      {activeDocMeta.heading}
+                    </span>
+                    <div className="flex-1 h-[1.5px] bg-[#CBD5E1]" />
                   </div>
-                  <div className="font-bold text-[#0B2A5B] text-[15px] mt-1">
-                    {booking.applicantName}
+                  <div className="flex justify-end">
+                    <div className="text-right text-[12px] text-[#334155]">
+                      <div className="notranslate font-extrabold text-[#0B2A5B] text-[13px]">
+                        No. {activeDocMeta.prefix}
+                        {booking.receiptNo.padStart(4, "0")}
+                      </div>
+                      <div>Date: {booking.createdAtLabel?.split(",")[0] || "Today"}</div>
+                    </div>
                   </div>
-                  <div className="text-[#5B6474] text-[13px]">
-                    {customer?.address || "Dhari, Gujarat"}
+                </div>
+
+                {/* BILLED TO & BOOKING CARDS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
+                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#475569]">
+                        {docType === "refund"
+                          ? "Refunded To"
+                          : docType === "invoice"
+                            ? "Billed To"
+                            : "Received From"}
+                      </div>
+                      <div className="font-extrabold text-[#0B2A5B] text-[14.5px] mt-0.5">
+                        {booking.applicantName}
+                      </div>
+                      <div className="text-[#475569] text-[12px]">
+                        {customer?.address || centreLocation}
+                      </div>
+                      {booking.phone && (
+                        <div className="notranslate text-[#475569] text-[12px]">
+                          {booking.phone}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  {booking.phone && (
-                    <div className="notranslate text-[#5B6474] text-[13px]">{booking.phone}</div>
+
+                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#475569]">
+                        Booking
+                      </div>
+                      <div className="font-extrabold text-[#0B2A5B] text-[14px] mt-0.5">
+                        <span className="notranslate">{formatBookingCode(booking.receiptNo)}</span> ·{" "}
+                        {booking.eventTitle}
+                      </div>
+                      <div className="text-[#475569] text-[12px]">
+                        {booking.hall} {booking.isAC ? "(A.C.)" : ""} · {booking.dateLabel}
+                      </div>
+                      <div className="text-[#475569] text-[12px]">{booking.timing}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* LINE ITEMS TABLE */}
+                <div className="border border-[#CBD5E1] rounded-xl overflow-hidden">
+                  <div className="bg-[#0B2A5B] text-white px-4 py-2.5 flex justify-between text-[13.5px] font-bold">
+                    <span>Description</span>
+                    <span>Amount</span>
+                  </div>
+
+                  {docType === "invoice" && (
+                    <div className="divide-y divide-[#E2E8F0] text-[13.5px]">
+                      <div className="px-4 py-3 flex justify-between items-start gap-4">
+                        <div>
+                          <div className="font-bold text-[#0B2A5B]">
+                            Hall Rent – {booking.hall} {booking.isAC ? "(A.C.)" : ""}
+                          </div>
+                          <div className="text-[12px] text-[#5B6474]">
+                            {days} {days === 1 ? "day" : "days"} · {booking.eventTitle}
+                          </div>
+                        </div>
+                        <span className="notranslate font-bold text-[#0B2A5B]">
+                          {booking.isFreeUse
+                            ? "₹0 (Free)"
+                            : `₹${booking.rent.toLocaleString("en-IN")}`}
+                        </span>
+                      </div>
+
+                      <div className="px-4 py-3 flex justify-between items-start gap-4">
+                        <div>
+                          <div className="font-bold text-[#0B2A5B]">Security Deposit</div>
+                          <div className="text-[12px] text-[#5B6474]">
+                            Refundable after post-event inspection
+                          </div>
+                        </div>
+                        <span className="notranslate font-bold text-[#0B2A5B]">
+                          ₹{booking.deposit.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+
+                      {electricityCharge > 0 && (
+                        <div className="px-4 py-3 flex justify-between items-start gap-4 bg-[#FFFDF8]">
+                          <div>
+                            <div className="font-bold text-[#0B2A5B]">
+                              Less: Electricity Charges
+                            </div>
+                            <div className="text-[12px] text-[#5B6474]">
+                              {hasMeter
+                                ? `Units Difference: ${meterUnitsDiff} × ₹${elecRate} per unit`
+                                : "Recorded from post-event meter reading"}
+                            </div>
+                          </div>
+                          <span className="notranslate font-bold text-[#0B2A5B]">
+                            − ₹{electricityCharge.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      )}
+
+                      {otherDeductionsTotal > 0 && (
+                        <div className="px-4 py-3 flex justify-between items-start gap-4 bg-[#FFFDF8]">
+                          <div>
+                            <div className="font-bold text-[#0B2A5B]">
+                              Less: Damage / Other Deductions
+                            </div>
+                            <div className="text-[12px] text-[#5B6474]">
+                              {otherDeductionItems.length > 0
+                                ? otherDeductionItems.map((d) => d.item).join(", ")
+                                : relatedRefund?.deductionNote || "Post-event inspection deductions"}
+                            </div>
+                          </div>
+                          <span className="notranslate font-bold text-[#0B2A5B]">
+                            − ₹{otherDeductionsTotal.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="divide-y divide-[#E2E8F0]">
+                        <div className="px-4 py-2.5 bg-[#F1F5F9] flex justify-between text-[#0B2A5B] font-bold">
+                          <span>Total</span>
+                          <span className="notranslate">
+                            ₹{totalBilled.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="px-4 py-2.5 bg-[#F8FAFC] flex justify-between text-[#15803D] font-bold">
+                          <span>Paid</span>
+                          <span className="notranslate">
+                            − ₹{booking.paid.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div
+                          className={`px-4 py-3 flex justify-between font-extrabold text-[15.5px] ${
+                            balanceDue === 0
+                              ? "bg-[#E6F4EA] text-[#15803D]"
+                              : "bg-[#FEF2F2] text-[#C62828]"
+                          }`}
+                        >
+                          <span>Balance Due</span>
+                          <span className="notranslate">
+                            ₹{balanceDue.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {docType === "payment" && (
+                    <div className="divide-y divide-[#E2E8F0] text-[13.5px]">
+                      {bookingPayments.length === 0 ? (
+                        <div className="px-4 py-5 text-[#5B6474] text-center">
+                          No payment receipts recorded for this booking yet.
+                        </div>
+                      ) : (
+                        bookingPayments.map((p) => (
+                          <div
+                            key={p.id}
+                            className="px-4 py-3 flex justify-between items-start gap-4"
+                          >
+                            <div>
+                              <div className="font-bold text-[#0B2A5B]">
+                                {p.type} · <span className="notranslate">{p.receiptNo}</span>
+                              </div>
+                              <div className="text-[12px] text-[#5B6474]">
+                                {p.dateLabel} · Mode: {p.mode}
+                                {p.reference ? ` · Ref: ${p.reference}` : ""}
+                              </div>
+                            </div>
+                            <span className="notranslate font-bold text-[#15803D]">
+                              ₹{p.amount.toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                      <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D] text-[15px]">
+                        <span>Total Received</span>
+                        <span className="notranslate">
+                          ₹{booking.paid.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {docType === "deposit" && (
+                    <div className="divide-y divide-[#E2E8F0] text-[13.5px]">
+                      <div className="px-4 py-3.5 flex justify-between items-start gap-4">
+                        <div>
+                          <div className="font-bold text-[#0B2A5B]">
+                            Refundable Security Deposit Held
+                          </div>
+                          <div className="text-[12px] text-[#5B6474]">
+                            Held against Hall Check &amp; electricity meter for {booking.dateLabel}
+                          </div>
+                        </div>
+                        <span className="notranslate font-bold text-[#0B2A5B]">
+                          ₹{booking.deposit.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div className="px-4 py-3 bg-[#F1F5F9] flex justify-between font-extrabold text-[#0B2A5B]">
+                        <span>Deposit Status</span>
+                        <span>{booking.depositStatus || "Held"}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {docType === "refund" && (
+                    <div className="divide-y divide-[#E2E8F0] text-[13.5px]">
+                      {(() => {
+                        const held = relatedRefund?.heldAmount ?? booking.deposit;
+                        const ded = relatedRefund?.deductionAmount ?? 0;
+                        const net = Math.max(0, held - ded);
+                        return (
+                          <>
+                            <div className="px-4 py-3 flex justify-between">
+                              <span className="font-bold text-[#0B2A5B]">
+                                Security Deposit Held
+                              </span>
+                              <span className="notranslate font-bold text-[#0B2A5B]">
+                                ₹{held.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                            {electricityCharge > 0 && (
+                              <div className="px-4 py-3 flex justify-between">
+                                <div>
+                                  <div className="font-bold text-[#0B2A5B]">
+                                    Less: Electricity Charges
+                                  </div>
+                                  <div className="text-[12px] text-[#5B6474]">
+                                    {hasMeter
+                                      ? `Units Difference: ${meterUnitsDiff} × ₹${elecRate} per unit`
+                                      : "Post-event meter reading"}
+                                  </div>
+                                </div>
+                                <span className="notranslate font-bold text-[#C62828]">
+                                  − ₹{electricityCharge.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                            )}
+                            <div className="px-4 py-3 flex justify-between">
+                              <div>
+                                <div className="font-bold text-[#0B2A5B]">
+                                  Less: Damage / Other Deductions
+                                </div>
+                                <div className="text-[12px] text-[#5B6474]">
+                                  {relatedRefund?.deductionNote || "Zero damage"}
+                                </div>
+                              </div>
+                              <span className="notranslate font-bold text-[#C62828]">
+                                − ₹{Math.max(0, ded - electricityCharge).toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                            <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D] text-[15px]">
+                              <span>
+                                Net Refund ({relatedRefund?.refundMode || "Cash / UPI"})
+                              </span>
+                              <span className="notranslate">₹{net.toLocaleString("en-IN")}</span>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
                   )}
                 </div>
 
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#C9971C]">
-                    Booking
+                {/* SECURITY DEPOSIT DETAILS POLICY CARD */}
+                {(docType === "invoice" || docType === "deposit") && (
+                  <div className="rounded-xl border border-[#CBD5E1] overflow-hidden">
+                    <div className="bg-[#0B2A5B] text-white px-4 py-2 flex items-center gap-2 text-[13px] font-bold">
+                      <ShieldCheck className="w-4 h-4 text-[#74B72E]" />
+                      <span>Security Deposit Details</span>
+                    </div>
+                    <div className="bg-[#FAF8F3] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="text-[12px] text-[#1E293B] space-y-1 flex-1">
+                        <div className="font-semibold text-[#0B2A5B]">
+                          The security deposit is subject to deduction based on:
+                        </div>
+                        <ol className="list-decimal list-inside space-y-0.5 text-[#334155]">
+                          <li>
+                            <strong>Electricity Units Difference:</strong> Closing Units − Opening
+                            Units = Difference (Amount = Difference × ₹{elecRate}/unit)
+                          </li>
+                          <li>Any Damages to Property / Equipment</li>
+                          <li>Any Other Deductions (if applicable)</li>
+                        </ol>
+                      </div>
+                      <div className="sm:border-l sm:border-[#CBD5E1] sm:pl-5 text-left sm:text-center shrink-0">
+                        <div className="text-[11.5px] font-semibold text-[#475569]">
+                          Deposit Amount
+                        </div>
+                        <div className="notranslate text-[20px] font-extrabold text-[#0B2A5B]">
+                          ₹{booking.deposit.toLocaleString("en-IN")}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="font-bold text-[#0B2A5B] text-[15px] mt-1">
-                    <span className="notranslate">{formatBookingCode(booking.receiptNo)}</span> ·{" "}
-                    {booking.eventTitle}
+                )}
+
+                {/* IMPORTANT NOTE + OFFICIAL STAMP */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-5 pt-1">
+                  <div className="flex-1 rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                    <div className="w-7 h-7 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <Info className="w-4 h-4" />
+                    </div>
+                    <div className="text-[11.5px] text-[#1E293B] space-y-1">
+                      <div className="font-extrabold text-[#0B2A5B] text-[12.5px]">
+                        Important Note:
+                      </div>
+                      <ul className="list-disc list-inside space-y-0.5 text-[#334155]">
+                        <li>
+                          This is a system generated invoice. Kindly ensure to receive the physical
+                          copy from the Community Centre.
+                        </li>
+                        <li>
+                          Security deposit will be refunded after the event, subject to deduction as
+                          mentioned above.
+                        </li>
+                        <li>
+                          Thank you for choosing our Community Centre. Serving Humanity.
+                        </li>
+                      </ul>
+                    </div>
                   </div>
-                  <div className="text-[#5B6474] text-[13px]">
-                    {booking.hall} · {booking.dateLabel}
+
+                  {/* Official Circular Stamp + Authorised Signatory */}
+                  <div className="flex flex-col items-center shrink-0">
+                    <svg
+                      viewBox="0 0 120 120"
+                      className="w-24 h-24 text-[#1E3A8A]"
+                      aria-label="Official Community Centre Stamp"
+                    >
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="54"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="34"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                      <defs>
+                        <path
+                          id="stampTopArc"
+                          d="M 18,60 A 42,42 0 1,1 102,60"
+                        />
+                        <path
+                          id="stampBottomArc"
+                          d="M 102,60 A 42,42 0 1,1 18,60"
+                        />
+                      </defs>
+                      <text
+                        fill="currentColor"
+                        fontSize="7.8"
+                        fontWeight="700"
+                        letterSpacing="0.6"
+                      >
+                        <textPath href="#stampTopArc" startOffset="50%" textAnchor="middle">
+                          Haji Mohamed Yunus Valibhoy
+                        </textPath>
+                      </text>
+                      <text
+                        fill="currentColor"
+                        fontSize="7.8"
+                        fontWeight="700"
+                        letterSpacing="0.8"
+                      >
+                        <textPath href="#stampBottomArc" startOffset="50%" textAnchor="middle">
+                          ★ Community Centre ★
+                        </textPath>
+                      </text>
+                      <text
+                        x="60"
+                        y="57"
+                        textAnchor="middle"
+                        fill="currentColor"
+                        fontSize="9"
+                        fontWeight="800"
+                      >
+                        Dhari,
+                      </text>
+                      <text
+                        x="60"
+                        y="69"
+                        textAnchor="middle"
+                        fill="currentColor"
+                        fontSize="9"
+                        fontWeight="800"
+                      >
+                        Gujarat
+                      </text>
+                    </svg>
+                    <div className="text-[12px] font-bold text-[#0B2A5B] mt-1 border-t border-[#94A3B8] pt-1 px-3">
+                      Authorised Signatory
+                    </div>
                   </div>
-                  <div className="text-[#5B6474] text-[13px]">{booking.timing}</div>
                 </div>
               </div>
 
-              {/* Line Items Table */}
-              <div className="border border-[#EFE4CC] rounded-xl overflow-hidden">
-                <div className="bg-[#0B2A5B] text-white px-4 py-2.5 flex justify-between text-[13px] font-bold">
-                  <span>Description</span>
-                  <span>Amount</span>
-                </div>
-
-                {docType === "invoice" && (
-                  <div className="divide-y divide-[#F1ECE1] text-[13.5px]">
-                    <div className="px-4 py-3.5 flex justify-between items-start gap-4">
-                      <div>
-                        <div className="font-bold text-[#0B2A5B]">
-                          Hall rent · {booking.hall} {booking.isAC ? "(A.C.)" : ""}
-                        </div>
-                        <div className="text-[12px] text-[#5B6474]">
-                          {days} {days === 1 ? "day" : "days"} · {booking.eventTitle}
-                        </div>
-                      </div>
-                      <span className="notranslate font-bold text-[#0B2A5B]">
-                        {booking.isFreeUse ? "₹0 (Free)" : `₹${booking.rent.toLocaleString("en-IN")}`}
-                      </span>
-                    </div>
-
-                    <div className="px-4 py-3.5 flex justify-between items-start gap-4">
-                      <div>
-                        <div className="font-bold text-[#0B2A5B]">Security deposit</div>
-                        <div className="text-[12px] text-[#5B6474]">
-                          Refundable after post-event inspection
-                        </div>
-                      </div>
-                      <span className="notranslate font-bold text-[#0B2A5B]">
-                        ₹{booking.deposit.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-
-                    <div className="px-4 py-3.5 bg-[#FAF7F2]/60 space-y-2">
-                      <div className="flex justify-between text-[#0B2A5B] font-bold">
-                        <span>Total</span>
-                        <span className="notranslate">
-                          ₹{totalBilled.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-[#15803D] font-semibold">
-                        <span>Paid</span>
-                        <span className="notranslate">
-                          − ₹{booking.paid.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      <div className="flex justify-between border-t border-[#0B2A5B]/30 pt-2 text-[#C62828] font-extrabold text-[15px]">
-                        <span>Balance Due</span>
-                        <span className="notranslate">
-                          ₹{balanceDue.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {docType === "payment" && (
-                  <div className="divide-y divide-[#F1ECE1] text-[13.5px]">
-                    {bookingPayments.length === 0 ? (
-                      <div className="px-4 py-5 text-[#5B6474] text-center">
-                        No payment receipts recorded for this booking yet.
-                      </div>
-                    ) : (
-                      bookingPayments.map((p) => (
-                        <div
-                          key={p.id}
-                          className="px-4 py-3.5 flex justify-between items-start gap-4"
-                        >
-                          <div>
-                            <div className="font-bold text-[#0B2A5B]">
-                              {p.type} · <span className="notranslate">{p.receiptNo}</span>
-                            </div>
-                            <div className="text-[12px] text-[#5B6474]">
-                              {p.dateLabel} · Mode: {p.mode} · Ref:{" "}
-                              <span className="notranslate">{p.reference}</span>
-                            </div>
-                          </div>
-                          <span className="notranslate font-bold text-[#15803D]">
-                            ₹{p.amount.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                    <div className="px-4 py-3 bg-[#FAF7F2]/60 flex justify-between font-extrabold text-[#0B2A5B]">
-                      <span>Total Received</span>
-                      <span className="notranslate text-[#15803D]">
-                        ₹{booking.paid.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {docType === "deposit" && (
-                  <div className="divide-y divide-[#F1ECE1] text-[13.5px]">
-                    <div className="px-4 py-4 flex justify-between items-start gap-4">
-                      <div>
-                        <div className="font-bold text-[#0B2A5B]">
-                          Refundable Security Deposit Held
-                        </div>
-                        <div className="text-[12px] text-[#5B6474]">
-                          Held against Hall Check & damages for {booking.dateLabel}
-                        </div>
-                      </div>
-                      <span className="notranslate font-bold text-[#0B2A5B]">
-                        ₹{booking.deposit.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                    <div className="px-4 py-3 bg-[#FAF7F2]/60 flex justify-between font-extrabold text-[#0B2A5B]">
-                      <span>Deposit Status</span>
-                      <span>{booking.depositStatus || "Held"}</span>
-                    </div>
-                  </div>
-                )}
-
-                {docType === "refund" && (
-                  <div className="divide-y divide-[#F1ECE1] text-[13.5px]">
-                    {(() => {
-                      const held = relatedRefund?.heldAmount ?? booking.deposit;
-                      const ded = relatedRefund?.deductionAmount ?? 0;
-                      const net = Math.max(0, held - ded);
-                      return (
-                        <>
-                          <div className="px-4 py-3.5 flex justify-between">
-                            <span className="font-bold text-[#0B2A5B]">
-                              Security deposit held
-                            </span>
-                            <span className="notranslate font-bold text-[#0B2A5B]">
-                              ₹{held.toLocaleString("en-IN")}
-                            </span>
-                          </div>
-                          <div className="px-4 py-3.5 flex justify-between">
-                            <div>
-                              <div className="font-bold text-[#0B2A5B]">Damage deductions</div>
-                              <div className="text-[12px] text-[#5B6474]">
-                                {relatedRefund?.deductionNote || "Zero damage"}
-                              </div>
-                            </div>
-                            <span className="notranslate font-bold text-[#C62828]">
-                              − ₹{ded.toLocaleString("en-IN")}
-                            </span>
-                          </div>
-                          <div className="px-4 py-3.5 bg-[#FAF7F2]/60 flex justify-between font-extrabold text-[#15803D] text-[15px]">
-                            <span>
-                              Net Refund ({relatedRefund?.refundMode || "Cash / UPI"})
-                            </span>
-                            <span className="notranslate">₹{net.toLocaleString("en-IN")}</span>
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
-                )}
-              </div>
-
-              {/* Footer & Signature */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-6 text-[12px] text-[#5B6474]">
-                <div className="space-y-1 max-w-md">
-                  <p>
-                    Balance to be paid before the event date. Security deposit is refunded after
-                    inspection, less any damages.
-                  </p>
-                  <p>Thank you for choosing our community centre. Serving Humanity.</p>
-                </div>
-
-                <div className="text-center shrink-0">
-                  <div className="w-40 border-b border-[#0B2A5B]/50 mb-1.5" />
-                  <span className="font-semibold text-[#0B2A5B]">Authorised Signatory</span>
+              {/* BOTTOM WAVE FOOTER */}
+              <div className="relative bg-[#0B2A5B] text-white px-6 sm:px-9 pt-6 pb-4 mt-2">
+                <svg
+                  viewBox="0 0 800 30"
+                  preserveAspectRatio="none"
+                  className="absolute top-0 left-0 w-full h-6 pointer-events-none"
+                >
+                  <path
+                    d="M0,0 L800,0 L800,14 C560,28 280,-2 0,18 Z"
+                    fill="#FFFFFF"
+                  />
+                  <path
+                    d="M0,18 C280,-2 560,28 800,14 L800,22 C560,34 280,6 0,24 Z"
+                    fill="#74B72E"
+                  />
+                </svg>
+                <div className="relative z-10 flex items-center justify-between pt-1">
+                  <span className="italic font-semibold text-[15px] tracking-wide text-[#F8FAFC]">
+                    Serving Humanity...
+                  </span>
+                  <span className="text-[11px] text-white/75 hidden sm:inline">
+                    {centreName}
+                  </span>
                 </div>
               </div>
             </div>

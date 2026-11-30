@@ -1,7 +1,7 @@
 "use client";
 
 import React, { ReactNode } from "react";
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 
 interface PageShellProps {
@@ -19,7 +19,7 @@ export default function PageShell({
   children,
   hideHeader = false,
 }: PageShellProps) {
-  const { writeError, clearWriteError } = useDashboard();
+  const { writeError, clearWriteError, isHydrated } = useDashboard();
   return (
     <div
       style={{
@@ -29,6 +29,18 @@ export default function PageShell({
       }}
       className="relative w-full min-h-[calc(100vh-58px)] overflow-x-hidden"
     >
+      {!isHydrated && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[58px] inset-x-0 z-40 pointer-events-none flex justify-center"
+        >
+          <div className="mt-2 px-3.5 py-1.5 rounded-full bg-[#0B2A5B] text-white text-[12px] font-semibold shadow-md inline-flex items-center gap-2 border border-[#E2B544]/50">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E2B544]" />
+            <span>Syncing latest data...</span>
+          </div>
+        </div>
+      )}
       {/* Subtle Flowing Golden Waves Backdrop */}
       <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         <svg
