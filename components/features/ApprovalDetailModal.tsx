@@ -216,14 +216,14 @@ export default function ApprovalDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Approval details: ${item.title}`}
     >
       <div
-        className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

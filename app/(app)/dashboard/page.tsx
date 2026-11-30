@@ -204,14 +204,12 @@ export default function DashboardPage() {
       style={{
         background: "linear-gradient(135deg, #031330 0%, #06204E 46%, #0B2A5B 100%)",
         border: "1.5px solid rgba(226, 181, 68, 0.45)",
-        borderRadius: "24px",
+        borderRadius: "20px",
         boxShadow:
           "0 22px 50px -10px rgba(11, 42, 91, 0.28), 0 6px 20px rgba(226, 181, 68, 0.16)",
-        padding:
-          "clamp(22px, 3.5vw, 34px) clamp(20px, 4vw, 40px) clamp(28px, 4vw, 36px)",
         position: "relative",
       }}
-      className="overflow-hidden select-none animate-fade-up"
+      className="overflow-hidden select-none animate-fade-up p-4 sm:p-7 lg:px-10 lg:py-8"
     >
       <div
         style={{
@@ -296,38 +294,38 @@ export default function DashboardPage() {
         </svg>
       </div>
 
-      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-5">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-2.5 mb-3 flex-wrap">
+          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 flex-wrap">
             <span
               style={{
                 backgroundColor: "rgba(16, 185, 129, 0.18)",
                 border: "1px solid rgba(52, 211, 153, 0.55)",
                 color: "#A7F3D0",
-                fontSize: "12px",
+                fontSize: "11px",
                 fontWeight: 600,
-                padding: "4px 13px",
+                padding: "3px 10px",
                 borderRadius: "9999px",
               }}
-              className="inline-flex items-center gap-2"
+              className="inline-flex items-center gap-1.5"
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34D399]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34D399]" />
               <span>Hall Operational</span>
             </span>
-            <span style={{ color: "rgba(226, 181, 68, 0.5)", fontSize: "12px" }}>•</span>
+            <span style={{ color: "rgba(226, 181, 68, 0.5)", fontSize: "12px" }} className="hidden sm:inline">•</span>
             <span
               style={{ color: "#F6EFE2", fontSize: "13px", fontWeight: 500 }}
-              className="inline-flex items-center gap-1.5"
+              className="hidden sm:inline-flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#E2B544]" />
               <span>Dhari, Gujarat</span>
             </span>
             <span style={{ color: "rgba(226, 181, 68, 0.5)", fontSize: "12px" }}>•</span>
             <span
-              style={{ color: "#F7E6A9", fontSize: "13px", fontWeight: 600 }}
-              className="inline-flex items-center gap-1.5"
+              style={{ color: "#F7E6A9", fontSize: "12px", fontWeight: 600 }}
+              className="inline-flex items-center gap-1"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#E2B544]" />
+              <Calendar className="w-3 h-3 text-[#E2B544]" />
               <span>{todayDateLabel}</span>
             </span>
           </div>
@@ -335,7 +333,7 @@ export default function DashboardPage() {
           <h1
             style={{
               color: "#FFFFFF",
-              fontSize: "clamp(24px, 4vw, 30px)",
+              fontSize: "clamp(20px, 4vw, 30px)",
               fontWeight: 700,
             }}
             className="leading-tight"
@@ -344,8 +342,8 @@ export default function DashboardPage() {
           </h1>
 
           <p
-            style={{ color: "rgba(255, 255, 255, 0.88)", fontSize: "14px", lineHeight: 1.6 }}
-            className="mt-2 max-w-xl"
+            style={{ color: "rgba(255, 255, 255, 0.88)", fontSize: "13.5px", lineHeight: 1.5 }}
+            className="hidden sm:block mt-2 max-w-xl"
           >
             Overview of community hall bookings, collections, and pending actions today.
           </p>
@@ -355,8 +353,8 @@ export default function DashboardPage() {
           <Link
             href="/bookings/new"
             style={{
-              height: "44px",
-              padding: "0 22px",
+              height: "40px",
+              padding: "0 20px",
               background: "linear-gradient(135deg, #F7E6A9 0%, #E2B544 50%, #C9971C 100%)",
               border: "1px solid #FFE79A",
               color: "#041535",
@@ -389,13 +387,13 @@ export default function DashboardPage() {
         {/* Tab Content with Smooth Animation */}
         <div key={activeTab} className="animate-tab-enter">
           {activeTab === "tabs" && (
-            <div className="max-w-[920px] mx-auto flex flex-col gap-5">
+            <div className="max-w-[920px] mx-auto flex flex-col gap-3 sm:gap-5">
               {heroBanner}
 
               {/* Pastel Colored Icon Tile Tabs */}
               <section
                 aria-label="Quick Menu Tabs"
-                className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5"
+                className="grid grid-cols-3 gap-2 sm:gap-5"
               >
                 {tiles.map((tile, idx) => {
                   const Icon = tile.icon;
@@ -406,12 +404,9 @@ export default function DashboardPage() {
                       style={{
                         backgroundColor: tile.cardBg,
                         border: `1.5px solid ${tile.cardBorder}`,
-                        borderRadius: "20px",
-                        minHeight: "146px",
-                        padding: "22px 14px 18px",
                         textDecoration: "none",
                       }}
-                      className={`tile-tab-card animate-fade-up stagger-${idx + 1} relative flex flex-col items-center justify-center gap-4 group cursor-pointer select-none shadow-2xs`}
+                      className={`tile-tab-card animate-fade-up stagger-${idx + 1} relative flex flex-col items-center justify-center gap-2 sm:gap-4 rounded-2xl sm:rounded-[20px] min-h-[94px] sm:min-h-[146px] p-2.5 sm:px-3.5 sm:py-5 group cursor-pointer select-none shadow-2xs`}
                     >
                       {typeof tile.badgeCount === "number" && tile.badgeCount > 0 && (
                         <span
@@ -419,7 +414,7 @@ export default function DashboardPage() {
                             backgroundColor: "#DC2626",
                             color: "#FFFFFF",
                           }}
-                          className="absolute top-3 right-3 min-w-[24px] h-[24px] px-1.5 rounded-full text-[11.5px] font-bold inline-flex items-center justify-center shadow-xs animate-pulse"
+                          className="absolute top-1.5 right-1.5 sm:top-3 sm:right-3 min-w-[20px] h-[20px] sm:min-w-[24px] sm:h-[24px] px-1 rounded-full text-[10.5px] sm:text-[11.5px] font-bold inline-flex items-center justify-center shadow-xs animate-pulse"
                         >
                           {tile.badgeCount}
                         </span>
@@ -427,24 +422,22 @@ export default function DashboardPage() {
 
                       <div
                         style={{
-                          width: "58px",
-                          height: "58px",
                           borderRadius: "9999px",
                           backgroundColor: tile.circleBg,
                           color: "#FFFFFF",
                           boxShadow: "0 8px 18px -4px rgba(11, 42, 91, 0.2)",
                         }}
-                        className="tile-tab-icon flex items-center justify-center"
+                        className="tile-tab-icon flex items-center justify-center w-10 h-10 sm:w-[58px] sm:h-[58px]"
                       >
-                        <Icon className="w-7 h-7" />
+                        <Icon className="w-5 h-5 sm:w-7 sm:h-7" />
                       </div>
 
                       <div
-                        style={{ color: tile.labelColor, fontSize: "15px", fontWeight: 700 }}
-                        className="inline-flex items-center justify-center gap-1 text-center leading-snug"
+                        style={{ color: tile.labelColor, fontWeight: 700 }}
+                        className="inline-flex items-center justify-center gap-0.5 text-center leading-tight text-[11.5px] sm:text-[15px]"
                       >
                         <span>{tile.label}</span>
-                        <ChevronRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+                        <ChevronRight className="hidden sm:inline w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                       </div>
                     </Link>
                   );

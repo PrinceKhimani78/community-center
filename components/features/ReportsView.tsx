@@ -259,41 +259,41 @@ export default function ReportsView() {
       </div>
 
       {/* 6 Summary Metric Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">Bookings</div>
-          <div className="text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Bookings</div>
+          <div className="text-[17px] sm:text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
             {filteredBookings.length}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">Gross Rent</div>
-          <div className="notranslate text-[20px] font-extrabold text-[#0B2A5B] mt-0.5">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Gross Rent</div>
+          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#0B2A5B] mt-0.5 truncate">
             ₹{grossRent.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">A.C. Bookings</div>
-          <div className="text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">A.C.</div>
+          <div className="text-[17px] sm:text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
             {acBookingCount}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">Collections</div>
-          <div className="notranslate text-[20px] font-extrabold text-[#15803D] mt-0.5">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Collected</div>
+          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#15803D] mt-0.5 truncate">
             ₹{totalCollections.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">Expenses</div>
-          <div className="notranslate text-[20px] font-extrabold text-[#C62828] mt-0.5">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Expenses</div>
+          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#C62828] mt-0.5 truncate">
             ₹{totalExpenses.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-          <div className="text-[11.5px] font-semibold text-[#5B6474]">Net Surplus</div>
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Net Surplus</div>
           <div
-            className={`notranslate text-[20px] font-extrabold mt-0.5 ${
+            className={`notranslate text-[15px] sm:text-[20px] font-extrabold mt-0.5 truncate ${
               netSurplus >= 0 ? "text-[#15803D]" : "text-[#C62828]"
             }`}
           >

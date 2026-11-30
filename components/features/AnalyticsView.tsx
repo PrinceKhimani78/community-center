@@ -253,8 +253,8 @@ export default function AnalyticsView() {
       }
     >
       {/* Top 4 KPI Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-5 shadow-2xs">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-3.5 sm:p-5 shadow-2xs">
           <div className="flex items-center justify-between text-[12px] font-semibold text-[#5B6474]">
             <span>Total Collections</span>
             <IndianRupee className="w-4 h-4 text-[#15803D]" />

@@ -1366,39 +1366,39 @@ export default function AdminHub({
             return (
               <div className="space-y-3.5">
                 {/* Login / Logout Summary Strip */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex items-center justify-between">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div>
-                      <div className="text-[11.5px] font-semibold text-[#5B6474]">Total Sign-Ins</div>
-                      <div className="text-[22px] font-extrabold text-[#15803D]">{loginCount}</div>
+                      <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Ins</div>
+                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#15803D]">{loginCount}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="text-[11.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer"
+                      className="text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
                     >
                       Filter →
                     </button>
                   </div>
-                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex items-center justify-between">
+                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div>
-                      <div className="text-[11.5px] font-semibold text-[#5B6474]">Total Sign-Outs</div>
-                      <div className="text-[22px] font-extrabold text-[#C9971C]">{logoutCount}</div>
+                      <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Outs</div>
+                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#C9971C]">{logoutCount}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="text-[11.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer"
+                      className="text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
                     >
                       Filter →
                     </button>
                   </div>
-                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
-                    <div className="text-[11.5px] font-semibold text-[#5B6474]">Last Auth Event</div>
-                    <div className="text-[13px] font-bold text-[#0B2A5B] truncate mt-0.5">
+                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+                    <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Last Auth</div>
+                    <div className="text-[11.5px] sm:text-[13px] font-bold text-[#0B2A5B] truncate mt-0.5">
                       {authLogs[0]
-                        ? `${authLogs[0].userLabel} · ${authLogs[0].timeLabel}`
-                        : "No sign-ins recorded yet"}
+                        ? `${authLogs[0].timeLabel}`
+                        : "None"}
                     </div>
                   </div>
                 </div>

@@ -271,35 +271,34 @@ export default function Topbar({ title }: TopbarProps) {
             style={{
               background: "linear-gradient(180deg, #061A3E 0%, #0B2A5B 100%)",
             }}
-            className="relative px-4 pt-3 pb-8 overflow-hidden"
+            className="relative px-3.5 pt-2 pb-5 overflow-hidden"
           >
-            <div className="relative z-10 flex justify-end mb-2">
+            <div className="relative z-10 flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-[10.5px] font-semibold text-[#F7E6A9] tracking-wide">
+                Serving Humanity · Dhari
+              </span>
               <LanguageSwitcher variant="dark" compact />
             </div>
 
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="relative z-10 flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <Image
                   src="/logo.png"
                   alt="Valibhoy Community Centre logo"
-                  width={62}
-                  height={62}
-                  className="w-[58px] h-[58px] rounded-full object-contain shrink-0 ring-2 ring-[#E2B544] shadow-md"
+                  width={48}
+                  height={48}
+                  className="w-[46px] h-[46px] rounded-full object-contain shrink-0 ring-2 ring-[#E2B544] shadow-md"
                   priority
                 />
                 <div className="min-w-0">
-                  <div className="text-white text-[13.5px] font-bold leading-snug">
+                  <div className="text-white text-[13px] font-bold leading-tight truncate">
                     Haji Mohamed Yunus Valibhoy Community Centre
                   </div>
                   <div
                     lang="gu"
-                    className="notranslate text-[#F5C444] text-[12px] font-bold leading-snug mt-0.5"
+                    className="notranslate text-[#F5C444] text-[11.5px] font-bold leading-snug mt-0.5 truncate"
                   >
                     હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
-                  </div>
-                  <div className="text-[10.5px] text-white/85 mt-0.5">
-                    <span className="text-[#F7E6A9] font-semibold">Serving Humanity</span> · DHARI,
-                    GUJARAT, INDIA
                   </div>
                 </div>
               </div>
@@ -389,7 +388,7 @@ export default function Topbar({ title }: TopbarProps) {
       {/* Global Search Ctrl+K Modal */}
       {searchOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-start justify-center p-4 pt-[10vh] no-print"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-start justify-center p-2 sm:p-4 pt-4 sm:pt-[10vh] no-print"
           onClick={() => setSearchOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -397,7 +396,7 @@ export default function Topbar({ title }: TopbarProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-2xl max-h-[78vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-2xl max-h-[88dvh] sm:max-h-[78vh] flex flex-col overflow-hidden"
           >
             <div className="px-5 py-3.5 bg-[#FAF7F2] border-b border-[#EFE4CC] flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#0B2A5B] font-extrabold text-[15px]">

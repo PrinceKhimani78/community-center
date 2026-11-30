@@ -25,9 +25,8 @@ export default function PageShell({
       style={{
         backgroundColor: "#FAF5EB",
         backgroundImage: "linear-gradient(180deg, #FAF5EB 0%, #F7F0E3 55%, #FAF5EB 100%)",
-        padding: "clamp(20px, 3vw, 34px) clamp(16px, 3.5vw, 40px) 56px",
       }}
-      className="relative w-full min-h-[calc(100vh-58px)] overflow-x-hidden"
+      className="relative w-full min-h-[calc(100dvh-58px)] overflow-x-hidden px-3 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-10 lg:px-10 lg:py-8"
     >
       {!isHydrated && (
         <div
@@ -81,7 +80,7 @@ export default function PageShell({
         </svg>
       </div>
 
-      <div className="relative z-10 max-w-[1160px] mx-auto flex flex-col gap-5">
+      <div className="relative z-10 max-w-[1160px] mx-auto flex flex-col gap-3 sm:gap-5">
         {writeError && (
           <div
             role="alert"

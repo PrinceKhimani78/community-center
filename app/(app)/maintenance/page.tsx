@@ -580,14 +580,14 @@ function MaintenanceContent() {
       {selectedTicket && (
         <div
           onClick={() => setSelectedTicketId(null)}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`Ticket ${selectedTicket.ticketNo}`}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-xl max-h-[90dvh] flex flex-col overflow-hidden"
           >
             <div className="px-5 py-4 bg-[#FAF7F2] border-b border-[#EFE4CC] flex items-start justify-between gap-3">
               <div className="space-y-1 min-w-0">
