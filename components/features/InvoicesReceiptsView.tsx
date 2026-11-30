@@ -198,11 +198,11 @@ export default function InvoicesReceiptsView({
           {/* RIGHT 8 COLS — A4 PRINTABLE DOCUMENT PREVIEW */}
           <div className="lg:col-span-8">
             <div
-              className="bg-white rounded-[18px] border border-[#DCE4EE] shadow-md overflow-hidden print:shadow-none print:border-0"
+              className="bg-white rounded-[18px] border border-[#DCE4EE] shadow-md overflow-hidden print:shadow-none print:border print:border-[#CBD5E1] print:rounded-xl"
               style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
             >
               {/* TOP LETTERHEAD WITH WAVE ACCENT */}
-              <div className="relative bg-gradient-to-r from-[#F8FAFD] via-white to-[#EEF4FB] px-6 sm:px-9 pt-6 pb-8">
+              <div className="relative bg-gradient-to-r from-[#F8FAFD] via-white to-[#EEF4FB] px-6 sm:px-9 pt-6 pb-8 print:px-6 print:pt-3 print:pb-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
                   <div className="flex items-center gap-3.5">
                     <Image
@@ -210,7 +210,7 @@ export default function InvoicesReceiptsView({
                       alt="Valibhoy Community Centre logo"
                       width={68}
                       height={68}
-                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs"
+                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs print:w-14 print:h-14"
                     />
                     <div>
                       <h2 className="text-[17px] sm:text-[18.5px] font-extrabold text-[#0B2A5B] leading-tight">
@@ -257,19 +257,19 @@ export default function InvoicesReceiptsView({
                 </svg>
               </div>
 
-              <div className="px-6 sm:px-9 py-5 space-y-5">
+              <div className="px-6 sm:px-9 py-5 space-y-5 print:px-6 print:py-2.5 print:space-y-2.5">
                 {/* INVOICE / RECEIPT PILL TITLE + META */}
-                <div className="space-y-2">
+                <div className="space-y-2 print:space-y-1">
                   <div className="flex items-center gap-3">
                     <div className="flex-1 h-[1.5px] bg-[#CBD5E1]" />
-                    <span className="px-6 py-1.5 rounded-full bg-[#0B2A5B] text-white text-[15px] font-extrabold tracking-wider shadow-xs">
+                    <span className="px-6 py-1.5 print:py-1 rounded-full bg-[#0B2A5B] text-white text-[15px] print:text-[13.5px] font-extrabold tracking-wider shadow-xs">
                       {activeDocMeta.heading}
                     </span>
                     <div className="flex-1 h-[1.5px] bg-[#CBD5E1]" />
                   </div>
                   <div className="flex justify-end">
-                    <div className="text-right text-[12px] text-[#334155]">
-                      <div className="notranslate font-extrabold text-[#0B2A5B] text-[13px]">
+                    <div className="text-right text-[12px] print:text-[11px] text-[#334155]">
+                      <div className="notranslate font-extrabold text-[#0B2A5B] text-[13px] print:text-[12px]">
                         No. {activeDocMeta.prefix}
                         {booking.receiptNo.padStart(4, "0")}
                       </div>
@@ -279,8 +279,8 @@ export default function InvoicesReceiptsView({
                 </div>
 
                 {/* BILLED TO & BOOKING CARDS */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
-                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-3.5 print:gap-2.5 text-[13px] print:text-[12px]">
+                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 print:p-2.5 flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
                       <User className="w-4 h-4" />
                     </div>
@@ -306,7 +306,7 @@ export default function InvoicesReceiptsView({
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                  <div className="rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 print:p-2.5 flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
                       <Calendar className="w-4 h-4" />
                     </div>
@@ -328,14 +328,14 @@ export default function InvoicesReceiptsView({
 
                 {/* LINE ITEMS TABLE */}
                 <div className="border border-[#CBD5E1] rounded-xl overflow-hidden">
-                  <div className="bg-[#0B2A5B] text-white px-4 py-2.5 flex justify-between text-[13.5px] font-bold">
+                  <div className="bg-[#0B2A5B] text-white px-4 py-2.5 print:py-1.5 flex justify-between text-[13.5px] print:text-[12.5px] font-bold">
                     <span>Description</span>
                     <span>Amount</span>
                   </div>
 
                   {docType === "invoice" && (
-                    <div className="divide-y divide-[#E2E8F0] text-[13.5px]">
-                      <div className="px-4 py-3 flex justify-between items-start gap-4">
+                    <div className="divide-y divide-[#E2E8F0] text-[13.5px] print:text-[12px]">
+                      <div className="px-4 py-3 print:py-1.5 flex justify-between items-start gap-4">
                         <div>
                           <div className="font-bold text-[#0B2A5B]">
                             Hall Rent – {booking.hall} {booking.isAC ? "(A.C.)" : ""}
@@ -547,12 +547,12 @@ export default function InvoicesReceiptsView({
 
                 {/* SECURITY DEPOSIT DETAILS POLICY CARD */}
                 {(docType === "invoice" || docType === "deposit") && (
-                  <div className="rounded-xl border border-[#CBD5E1] overflow-hidden">
-                    <div className="bg-[#0B2A5B] text-white px-4 py-2 flex items-center gap-2 text-[13px] font-bold">
+                  <div className="rounded-xl border border-[#CBD5E1] overflow-hidden break-inside-avoid">
+                    <div className="bg-[#0B2A5B] text-white px-4 py-2 print:py-1.5 flex items-center gap-2 text-[13px] print:text-[12px] font-bold">
                       <ShieldCheck className="w-4 h-4 text-[#74B72E]" />
                       <span>Security Deposit Details</span>
                     </div>
-                    <div className="bg-[#FAF8F3] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="bg-[#FAF8F3] px-4 py-3.5 print:py-2 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4 print:gap-3">
                       <div className="text-[12px] text-[#1E293B] space-y-1 flex-1">
                         <div className="font-semibold text-[#0B2A5B]">
                           The security deposit is subject to deduction based on:
@@ -579,8 +579,8 @@ export default function InvoicesReceiptsView({
                 )}
 
                 {/* IMPORTANT NOTE + OFFICIAL STAMP */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-5 pt-1">
-                  <div className="flex-1 rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 flex items-start gap-3">
+                <div className="flex flex-col sm:flex-row print:flex-row items-stretch sm:items-end print:items-center justify-between gap-5 print:gap-3 pt-1 print:pt-0 break-inside-avoid">
+                  <div className="flex-1 rounded-xl bg-[#F0F6FC] border border-[#DCE8F5] p-3.5 print:p-2.5 flex items-start gap-3">
                     <div className="w-7 h-7 rounded-full bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 mt-0.5">
                       <Info className="w-4 h-4" />
                     </div>
@@ -608,7 +608,7 @@ export default function InvoicesReceiptsView({
                   <div className="flex flex-col items-center shrink-0">
                     <svg
                       viewBox="0 0 120 120"
-                      className="w-24 h-24 text-[#1E3A8A]"
+                      className="w-24 h-24 print:w-20 print:h-20 text-[#1E3A8A]"
                       aria-label="Official Community Centre Stamp"
                     >
                       <circle
@@ -686,7 +686,7 @@ export default function InvoicesReceiptsView({
               </div>
 
               {/* BOTTOM WAVE FOOTER */}
-              <div className="relative bg-[#0B2A5B] text-white px-6 sm:px-9 pt-6 pb-4 mt-2">
+              <div className="relative bg-[#0B2A5B] text-white px-6 sm:px-9 pt-6 pb-4 print:px-6 print:pt-4 print:pb-2.5 mt-2 print:mt-0">
                 <svg
                   viewBox="0 0 800 30"
                   preserveAspectRatio="none"

@@ -267,7 +267,7 @@ body {
 /* Print clean receipt */
 @page {
   size: A4 portrait;
-  margin: 8mm;
+  margin: 5mm 7mm;
 }
 
 @media print {
