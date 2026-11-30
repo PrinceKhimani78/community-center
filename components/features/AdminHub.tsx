@@ -1314,8 +1314,18 @@ export default function AdminHub({
 
           {activeTab === "audit" && (() => {
             const q = auditSearch.trim().toLowerCase();
+            const isAuthLog = (log: (typeof auditLogs)[number]) =>
+              log.action.startsWith("Signed in") || log.action.startsWith("Signed out");
+            const authLogs = auditLogs.filter(isAuthLog);
+            const loginCount = authLogs.filter((l) => l.action.startsWith("Signed in")).length;
+            const logoutCount = authLogs.filter((l) => l.action.startsWith("Signed out")).length;
+
             const filteredLogs = auditLogs.filter((log) => {
-              if (auditModuleFilter !== "All" && log.module !== auditModuleFilter) return false;
+              if (auditModuleFilter === "Logins & Logouts") {
+                if (!isAuthLog(log)) return false;
+              } else if (auditModuleFilter !== "All" && log.module !== auditModuleFilter) {
+                return false;
+              }
               if (!q) return true;
               return (
                 log.action.toLowerCase().includes(q) ||
@@ -1355,6 +1365,44 @@ export default function AdminHub({
 
             return (
               <div className="space-y-3.5">
+                {/* Login / Logout Summary Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex items-center justify-between">
+                    <div>
+                      <div className="text-[11.5px] font-semibold text-[#5B6474]">Total Sign-Ins</div>
+                      <div className="text-[22px] font-extrabold text-[#15803D]">{loginCount}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAuditModuleFilter("Logins & Logouts")}
+                      className="text-[11.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer"
+                    >
+                      Filter →
+                    </button>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex items-center justify-between">
+                    <div>
+                      <div className="text-[11.5px] font-semibold text-[#5B6474]">Total Sign-Outs</div>
+                      <div className="text-[22px] font-extrabold text-[#C9971C]">{logoutCount}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAuditModuleFilter("Logins & Logouts")}
+                      className="text-[11.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer"
+                    >
+                      Filter →
+                    </button>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4">
+                    <div className="text-[11.5px] font-semibold text-[#5B6474]">Last Auth Event</div>
+                    <div className="text-[13px] font-bold text-[#0B2A5B] truncate mt-0.5">
+                      {authLogs[0]
+                        ? `${authLogs[0].userLabel} · ${authLogs[0].timeLabel}`
+                        : "No sign-ins recorded yet"}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 min-w-[220px]">
                     <Search className="w-4 h-4 text-[#5B6474] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1380,6 +1428,7 @@ export default function AdminHub({
                   {(
                     [
                       "All",
+                      "Logins & Logouts",
                       "Booking",
                       "Payment",
                       "Maintenance",

@@ -271,6 +271,7 @@ export interface AuditLogEntry {
   module: "Booking" | "Payment" | "Maintenance" | "Approval" | "User" | "Attendance" | "Settings";
   action: string;
   detail: string;
+  createdAt?: string;
 }
 
 export interface SystemUser {
