@@ -191,7 +191,7 @@ interface DashboardContextType {
   updateTicketStatus: (
     ticketId: string,
     status: MaintenanceTicket["status"],
-    extra?: { adminNote?: string; completionNote?: string }
+    extra?: { adminNote?: string; completionNote?: string; photos?: MaintenanceTicket["photos"] }
   ) => Promise<void>;
   setHallCheckItemStatus: (itemId: string, status: "OK" | "Issue", issueCost?: number, note?: string) => void;
   saveInspectionToDepositRefund: (
@@ -1237,7 +1237,7 @@ export function DashboardProvider({
     async (
       ticketId: string,
       status: MaintenanceTicket["status"],
-      extra?: { adminNote?: string; completionNote?: string }
+      extra?: { adminNote?: string; completionNote?: string; photos?: MaintenanceTicket["photos"] }
     ): Promise<void> => {
       const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}`, {
         method: "PATCH",
@@ -1246,6 +1246,7 @@ export function DashboardProvider({
           status,
           ...(extra?.adminNote ? { adminNote: extra.adminNote } : {}),
           ...(extra?.completionNote ? { completionNote: extra.completionNote } : {}),
+          ...(Array.isArray(extra?.photos) ? { photos: extra.photos } : {}),
         }),
       });
       const payload = await res.json().catch(() => null);

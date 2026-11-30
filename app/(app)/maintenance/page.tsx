@@ -6,16 +6,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Calendar,
+  Camera,
   Check,
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   Image as ImageIcon,
   Loader2,
   MessageSquare,
   Play,
   Plus,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
@@ -23,6 +26,7 @@ import type { MaintenanceTicket, StoredPhoto } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
 import PropertyInspectionView from "@/components/features/PropertyInspectionView";
+import { compressImageFiles } from "@/lib/utils/imageCompression";
 
 function getTicketPhotoCount(t: MaintenanceTicket): number {
   if (typeof t.photoCount === "number") return t.photoCount;
@@ -86,6 +90,8 @@ function MaintenanceContent() {
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [modalAdminNote, setModalAdminNote] = useState("");
   const [modalCompletionNote, setModalCompletionNote] = useState("");
+  const [completionPhotos, setCompletionPhotos] = useState<StoredPhoto[]>([]);
+  const [compressingCompletion, setCompressingCompletion] = useState(false);
   const [photoCache, setPhotoCache] = useState<Record<string, StoredPhoto[]>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -140,15 +146,36 @@ function MaintenanceContent() {
     setSelectedTicketId(t.id);
     setModalAdminNote(t.adminNote || "");
     setModalCompletionNote(t.completionNote || "");
+    setCompletionPhotos([]);
     if (getTicketPhotoCount(t) > 0 && !photoCache[t.id]) {
       void fetchPhotosForTicket(t);
+    }
+  };
+
+  const handleCompletionPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setCompressingCompletion(true);
+    setActionError(null);
+    try {
+      const compressed = await compressImageFiles(files);
+      const tagged = compressed.map((p) => ({
+        ...p,
+        name: p.name.startsWith("After") ? p.name : `After · ${p.name}`,
+      }));
+      setCompletionPhotos((prev) => [...prev, ...tagged].slice(0, 6));
+    } catch {
+      setActionError("Could not process completion photo.");
+    } finally {
+      setCompressingCompletion(false);
+      e.target.value = "";
     }
   };
 
   const handleStatusChange = async (
     ticketId: string,
     nextStatus: MaintenanceTicket["status"],
-    extra?: { adminNote?: string; completionNote?: string }
+    extra?: { adminNote?: string; completionNote?: string; photos?: MaintenanceTicket["photos"] }
   ) => {
     setActionError(null);
     setUpdatingTicketId(ticketId);
@@ -418,14 +445,10 @@ function MaintenanceContent() {
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => void handleStatusChange(t.id, "Completed")}
+                          onClick={() => openTicketDetail(t)}
                           className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#15803D] text-white text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                         >
-                          {isBusy ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          )}
+                          <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Mark Completed</span>
                         </button>
                       )}
@@ -559,10 +582,9 @@ function MaintenanceContent() {
                             <button
                               type="button"
                               disabled={updatingTicketId === t.id}
-                              onClick={() => void handleStatusChange(t.id, "Completed")}
+                              onClick={() => openTicketDetail(t)}
                               className="text-[11.5px] font-bold text-[#15803D] hover:underline cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
                             >
-                              {updatingTicketId === t.id && <Loader2 className="w-3 h-3 animate-spin" />}
                               <span>Mark Completed</span>
                             </button>
                           )}
@@ -772,19 +794,83 @@ function MaintenanceContent() {
                 </div>
               )}
 
-              {/* Optional Completion Note when In Progress */}
+              {/* Completion Note & Completion Photo Upload when In Progress */}
               {selectedTicket.status === "In Progress" && (
-                <div>
-                  <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
-                    Completion Note (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={modalCompletionNote}
-                    onChange={(e) => setModalCompletionNote(e.target.value)}
-                    placeholder="Summary of repair completed, final vendor bill, etc."
-                    className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 py-2 text-[13px]"
-                  />
+                <div className="space-y-3 rounded-2xl bg-[#ECFDF5]/60 border border-[#BBF7D0] p-3.5">
+                  <div>
+                    <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
+                      Submit Completion Photo (After-Repair Proof)
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-[#15803D]/50 bg-white text-[#15803D] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#ECFDF5]">
+                        <FolderOpen className="w-4 h-4 shrink-0" />
+                        <span>Upload Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleCompletionPhotoUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                      <label className="min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-[#0B2A5B]/40 bg-white text-[#0B2A5B] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#FAF7F2]">
+                        <Camera className="w-4 h-4 shrink-0" />
+                        <span>Take Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={handleCompletionPhotoUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    {compressingCompletion && (
+                      <div className="flex items-center gap-1.5 text-[11.5px] text-[#0B2A5B] mt-1.5 font-semibold">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Compressing photo...</span>
+                      </div>
+                    )}
+                    {completionPhotos.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2 mt-2">
+                        {completionPhotos.map((ph) => (
+                          <div
+                            key={ph.id}
+                            className="relative aspect-square rounded-xl overflow-hidden border border-[#15803D]/40 bg-white"
+                          >
+                            <img
+                              src={ph.dataUrl}
+                              alt={ph.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCompletionPhotos((prev) => prev.filter((x) => x.id !== ph.id))
+                              }
+                              aria-label="Remove completion photo"
+                              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
+                      Completion Note (Optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={modalCompletionNote}
+                      onChange={(e) => setModalCompletionNote(e.target.value)}
+                      placeholder="Summary of repair completed, final vendor bill, etc."
+                      className="w-full rounded-xl border border-[#E5D9BF] bg-white px-3 py-2 text-[13px]"
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -843,10 +929,22 @@ function MaintenanceContent() {
                 {selectedTicket.status === "In Progress" && (
                   <button
                     type="button"
-                    disabled={updatingTicketId === selectedTicket.id}
+                    disabled={updatingTicketId === selectedTicket.id || compressingCompletion}
                     onClick={async () => {
+                      let mergedPhotos: StoredPhoto[] | undefined;
+                      if (completionPhotos.length > 0) {
+                        const existing =
+                          photoCache[selectedTicket.id] ||
+                          (await fetchPhotosForTicket(selectedTicket));
+                        mergedPhotos = [...existing, ...completionPhotos];
+                        setPhotoCache((prev) => ({
+                          ...prev,
+                          [selectedTicket.id]: mergedPhotos!,
+                        }));
+                      }
                       await handleStatusChange(selectedTicket.id, "Completed", {
                         completionNote: modalCompletionNote.trim() || undefined,
+                        photos: mergedPhotos,
                       });
                       setSelectedTicketId(null);
                     }}
