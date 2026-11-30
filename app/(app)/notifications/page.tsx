@@ -19,6 +19,7 @@ import { useDashboard } from "@/lib/context/DashboardContext";
 import PageShell from "@/components/common/PageShell";
 import TabBar, { TabItem } from "@/components/common/TabBar";
 import ActionList from "@/components/dashboard/ActionList";
+import { subscribeToPushNotifications } from "@/lib/utils/push";
 
 type NotifTab = "todo" | "All" | "Attendance" | "Money" | "Bookings" | "Repairs";
 
@@ -62,43 +63,15 @@ export default function NotificationsPage() {
     setPushBusy(true);
     setPushMsg(null);
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") {
+      const res = await subscribeToPushNotifications();
+      if (res.ok) {
+        setPushState("enabled");
+      } else if (res.permission === "denied") {
         setPushState("denied");
-        setPushMsg("Notification permission was not granted.");
-        return;
+      } else if (res.permission === "unsupported") {
+        setPushState("unsupported");
       }
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const keyRes = await fetch("/api/push/vapid-public-key", { cache: "no-store" });
-      const keyData = await keyRes.json().catch(() => null);
-      if (!keyRes.ok || !keyData?.publicKey) {
-        throw new Error("Could not fetch push key from server.");
-      }
-
-      const padding = "=".repeat((4 - (keyData.publicKey.length % 4)) % 4);
-      const base64 = (keyData.publicKey + padding).replace(/-/g, "+").replace(/_/g, "/");
-      const rawData = window.atob(base64);
-      const appServerKey = new Uint8Array(rawData.length);
-      for (let i = 0; i < rawData.length; ++i) {
-        appServerKey[i] = rawData.charCodeAt(i);
-      }
-
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: appServerKey,
-      });
-
-      const subRes = await fetch("/api/push/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: sub.toJSON() }),
-      });
-      if (!subRes.ok) {
-        throw new Error("Could not register push subscription.");
-      }
-      setPushState("enabled");
-      setPushMsg("Push notifications enabled on this device!");
+      setPushMsg(res.message);
     } catch (err) {
       setPushMsg(err instanceof Error ? err.message : "Failed to enable push notifications.");
     } finally {

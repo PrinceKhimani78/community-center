@@ -4,6 +4,7 @@ import React, { ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, Bell, Loader2, X } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
+import PushPromptBanner from "@/components/common/PushPromptBanner";
 
 interface PageShellProps {
   title?: string;
@@ -114,6 +115,7 @@ export default function PageShell({
       </div>
 
       <div className="relative z-10 max-w-[1160px] mx-auto flex flex-col gap-3 sm:gap-5">
+        <PushPromptBanner />
         {writeError && (
           <div
             role="alert"
