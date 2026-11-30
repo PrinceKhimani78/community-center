@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { Calendar, Download, FileText, Info, MapPin, Phone, Printer, ShieldCheck, User } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
@@ -21,11 +21,25 @@ const DOC_TYPES: Array<{ id: DocumentType; label: string; heading: string; prefi
   { id: "refund", label: "Refund Receipt", heading: "REFUND RECEIPT", prefix: "REF-2026-" },
 ];
 
+const emptySubscribe = () => () => {};
+function getSystemDateLabel(): string {
+  return new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export default function InvoicesReceiptsView({
   initialBookingId,
   initialType = "invoice",
 }: InvoicesReceiptsViewProps) {
   const { bookings, applicants, payments, refunds, systemSettings } = useDashboard();
+  const systemDateLabel = useSyncExternalStore(
+    emptySubscribe,
+    getSystemDateLabel,
+    () => ""
+  );
 
   const [docType, setDocType] = useState<DocumentType>(initialType);
   const [selectedBookingNo, setSelectedBookingNo] = useState<string>(() => {
@@ -341,7 +355,17 @@ export default function InvoicesReceiptsView({
                         No. {activeDocMeta.prefix}
                         {booking.receiptNo.padStart(4, "0")}
                       </div>
-                      <div>Date: {booking.createdAtLabel?.split(",")[0] || "Today"}</div>
+                      <div>
+                        Date:{" "}
+                        {(() => {
+                          const raw = booking.createdAtLabel?.split(",")[0]?.trim() || "";
+                          const isRelative =
+                            !raw ||
+                            raw.toLowerCase() === "just now" ||
+                            raw.toLowerCase() === "today";
+                          return isRelative ? systemDateLabel || "—" : raw;
+                        })()}
+                      </div>
                     </div>
                   </div>
                 </div>
