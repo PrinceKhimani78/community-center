@@ -219,7 +219,7 @@ export default function NotificationsPage() {
                 <div>
                   <h3 className="font-bold text-[#0B2A5B] text-[15px]">{n.title}</h3>
                   <p className="text-[13.5px] text-[#5B6474] mt-0.5">{n.detail}</p>
-                  <span className="text-[11.5px] text-[#78716C] mt-1 inline-block">
+                  <span className="text-[11.5px] text-[#6B6560] mt-1 inline-block">
                     {n.category} · {n.timeLabel}
                   </span>
                 </div>

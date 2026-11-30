@@ -397,7 +397,7 @@ function MaintenanceContent() {
                           e.stopPropagation();
                           openTicketDetail(t);
                         }}
-                        className="text-[12px] font-bold text-[#8A6200] hover:underline cursor-pointer"
+                        className="tap text-[12px] font-bold text-[#8A6200] hover:underline cursor-pointer"
                       >
                         Details →
                       </button>

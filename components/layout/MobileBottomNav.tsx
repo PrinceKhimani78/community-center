@@ -43,16 +43,14 @@ export default function MobileBottomNav() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className={`h-full flex flex-col items-center justify-center gap-0.5 text-[9.5px] min-[360px]:text-[10.5px] font-bold transition-colors ${
-                  isActive
-                    ? "text-[#0B2A5B] bg-[#FEF5DD]/60"
-                    : "text-[#5B6474] hover:text-[#0B2A5B]"
-                }`}
+                className={`h-full flex flex-col items-center justify-center gap-0.5 text-[9.5px] min-[360px]:text-[10.5px] font-bold transition-colors ${isActive
+                  ? "text-[#0B2A5B] bg-[#FEF5DD]/60"
+                  : "text-[#5B6474] hover:text-[#0B2A5B]"
+                  }`}
               >
                 <Icon
-                  className={`w-[18px] h-[18px] ${
-                    isActive ? "text-[#8A6200]" : "text-[#475569]"
-                  }`}
+                  className={`w-[18px] h-[18px] ${isActive ? "text-[#8A6200]" : "text-[#475569]"
+                    }`}
                 />
                 <span className="truncate max-w-full px-0.5">{item.label}</span>
               </Link>

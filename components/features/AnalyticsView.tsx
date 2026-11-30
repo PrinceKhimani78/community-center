@@ -328,7 +328,7 @@ export default function AnalyticsView() {
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#0B2A5B]" />
                 Collections
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#C9971C]">
+              <span className="inline-flex items-center gap-1.5 text-[#8A6200]">
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#E2B544]" />
                 Expenses
               </span>
@@ -440,7 +440,7 @@ export default function AnalyticsView() {
             </div>
             <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] p-3.5">
               <div className="text-[11.5px] font-semibold text-[#5B6474]">Open Repair Tickets</div>
-              <div className="text-[18px] font-extrabold text-[#C9971C] mt-0.5">
+              <div className="text-[18px] font-extrabold text-[#8A6200] mt-0.5">
                 {openTicketsCount} / {tickets.length}
               </div>
             </div>
@@ -455,7 +455,7 @@ export default function AnalyticsView() {
           <div className="pt-1 flex justify-end">
             <Link
               href="/reports"
-              className="text-[13px] font-bold text-[#0B2A5B] hover:text-[#C9971C] underline-offset-2 hover:underline"
+              className="tap text-[13px] font-bold text-[#0B2A5B] hover:text-[#C9971C] underline-offset-2 hover:underline"
             >
               Open Detailed Reports &amp; CSV Export →
             </Link>

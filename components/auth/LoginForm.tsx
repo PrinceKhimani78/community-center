@@ -420,7 +420,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               setActiveModal("forgot");
             }}
             style={{ color: "#2563EB", fontSize: "12.5px", fontWeight: 500 }}
-            className="hover:underline transition-colors cursor-pointer whitespace-nowrap"
+            className="tap hover:underline transition-colors cursor-pointer whitespace-nowrap"
           >
             Forgot password?
           </button>
@@ -476,7 +476,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
 
         {/* Footer line: Secure session · Role-based access */}
         <div
-          style={{ color: "#64748B", fontSize: "12px", marginTop: "16px" }}
+          style={{ color: "#5B6B84", fontSize: "12px", marginTop: "16px" }}
           className="flex items-center justify-center gap-1.5"
         >
           <ShieldCheck

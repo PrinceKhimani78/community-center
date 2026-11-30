@@ -518,8 +518,8 @@ function PaymentsContent() {
 
             {/* Payments Tab Table */}
             {activeTab === "payments" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[600px] text-[13.5px]">
+              <div className="overflow-x-auto stack-sm">
+                <table data-stack className="w-full text-left border-collapse min-w-[600px] text-[13.5px]">
                   <thead>
                     <tr className="border-b border-[#F1ECE1] bg-[#FAF7F2]/60 text-[12px] text-[#5B6474]">
                       <th className="py-3 px-5 font-semibold">Customer</th>
@@ -545,10 +545,10 @@ function PaymentsContent() {
 
                       return (
                         <tr key={p.id} className="hover:bg-[#FAF7F2]/70">
-                          <td className="py-3.5 px-5">
+                          <td data-label="Customer" className="py-3.5 px-5">
                             <Link
                               href={`/invoices/${p.bookingReceiptNo}?type=payment`}
-                              className="font-bold text-[#0B2A5B] hover:text-[#C9971C] block"
+                              className="tap font-bold text-[#0B2A5B] hover:text-[#C9971C] block"
                             >
                               {p.applicantName}
                             </Link>
@@ -556,13 +556,13 @@ function PaymentsContent() {
                               {p.receiptNo}
                             </span>
                           </td>
-                          <td className="py-3.5 px-3 text-[#14213D]">{p.type}</td>
-                          <td className="py-3.5 px-3 text-[#5B6474]">{p.mode}</td>
-                          <td className="py-3.5 px-3 text-[#5B6474]">{p.dateLabel}</td>
-                          <td className="notranslate py-3.5 px-3 text-right font-bold text-[#0B2A5B]">
+                          <td data-label="Type" className="py-3.5 px-3 text-[#14213D]">{p.type}</td>
+                          <td data-label="Mode" className="py-3.5 px-3 text-[#5B6474]">{p.mode}</td>
+                          <td data-label="Date" className="py-3.5 px-3 text-[#5B6474]">{p.dateLabel}</td>
+                          <td data-label="Amount" className="notranslate py-3.5 px-3 text-right font-bold text-[#0B2A5B]">
                             ₹{p.amount.toLocaleString("en-IN")}
                           </td>
-                          <td className="py-3.5 px-5 text-right">
+                          <td data-label="Status" className="py-3.5 px-5 text-right">
                             <div className="inline-flex items-center gap-2">
                               <StatusBadge
                                 status={
@@ -575,7 +575,7 @@ function PaymentsContent() {
                               />
                               <Link
                                 href={`/invoices/${p.bookingReceiptNo}?type=payment`}
-                                className="text-[#0B2A5B] hover:text-[#C9971C]"
+                                className="tap text-[#0B2A5B] hover:text-[#C9971C]"
                                 title="View Receipt"
                               >
                                 <Printer className="w-3.5 h-3.5" />
@@ -610,7 +610,7 @@ function PaymentsContent() {
                         <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                           Expense Description *
                         </label>
-                        <input
+                        <input aria-label="Expense Description"
                           type="text"
                           required
                           value={expTitle}
@@ -623,7 +623,7 @@ function PaymentsContent() {
                         <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                           Category
                         </label>
-                        <select
+                        <select aria-label="Category"
                           value={expCategory}
                           onChange={(e) =>
                             setExpCategory(e.target.value as typeof expCategory)
@@ -641,7 +641,7 @@ function PaymentsContent() {
                         <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                           Amount (₹)
                         </label>
-                        <input
+                        <input aria-label="Amount (₹)"
                           type="number"
                           min={1}
                           value={expAmount}
@@ -653,7 +653,7 @@ function PaymentsContent() {
                         <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                           Paid To
                         </label>
-                        <input
+                        <input aria-label="Paid To"
                           type="text"
                           value={expPaidTo}
                           onChange={(e) => setExpPaidTo(e.target.value)}
@@ -680,8 +680,8 @@ function PaymentsContent() {
                   </form>
                 )}
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[540px] text-[13.5px]">
+                <div className="overflow-x-auto stack-sm">
+                  <table data-stack className="w-full text-left border-collapse min-w-[540px] text-[13.5px]">
                     <thead>
                       <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">
                         <th className="py-2.5 pr-3 font-semibold">Expense</th>
@@ -695,14 +695,14 @@ function PaymentsContent() {
                     <tbody className="divide-y divide-[#F1ECE1]">
                       {expenses.map((ex) => (
                         <tr key={ex.id}>
-                          <td className="py-3.5 pr-3 font-bold text-[#0B2A5B]">{ex.title}</td>
-                          <td className="py-3.5 px-3 text-[#5B6474]">{ex.category}</td>
-                          <td className="py-3.5 px-3 text-[#14213D]">{ex.paidTo}</td>
-                          <td className="py-3.5 px-3 text-[#5B6474]">{ex.dateLabel}</td>
-                          <td className="notranslate py-3.5 px-3 text-right font-bold text-[#C62828]">
+                          <td data-label="Expense" className="py-3.5 pr-3 font-bold text-[#0B2A5B]">{ex.title}</td>
+                          <td data-label="Category" className="py-3.5 px-3 text-[#5B6474]">{ex.category}</td>
+                          <td data-label="Paid To" className="py-3.5 px-3 text-[#14213D]">{ex.paidTo}</td>
+                          <td data-label="Date" className="py-3.5 px-3 text-[#5B6474]">{ex.dateLabel}</td>
+                          <td data-label="Amount" className="notranslate py-3.5 px-3 text-right font-bold text-[#C62828]">
                             ₹{ex.amount.toLocaleString("en-IN")}
                           </td>
-                          <td className="py-3.5 pl-3 text-right">
+                          <td data-label="Status" className="py-3.5 pl-3 text-right">
                             <StatusBadge status={ex.status} />
                           </td>
                         </tr>
@@ -782,7 +782,7 @@ function PaymentsContent() {
               <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                 Booking
               </label>
-              <select
+              <select aria-label="Booking"
                 value={selectedBookingId}
                 onChange={(e) => handleBookingChange(e.target.value)}
                 style={{ minHeight: "42px" }}
@@ -806,7 +806,7 @@ function PaymentsContent() {
               <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                 Payment Type
               </label>
-              <select
+              <select aria-label="Payment Type"
                 value={payType}
                 onChange={(e) => setPayType(e.target.value as PaymentRecord["type"])}
                 style={{ minHeight: "42px" }}
@@ -822,7 +822,7 @@ function PaymentsContent() {
               <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                 Amount (₹)
               </label>
-              <input
+              <input aria-label="Amount (₹)"
                 type="number"
                 min={1}
                 required
@@ -866,7 +866,7 @@ function PaymentsContent() {
               <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                 Reference / UTR
               </label>
-              <input
+              <input aria-label="Reference / UTR"
                 type="text"
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}

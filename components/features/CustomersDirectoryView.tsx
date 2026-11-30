@@ -344,8 +344,8 @@ export default function CustomersDirectoryView() {
                   {c.bookingCount} booking(s) · Last: {c.lastBookingLabel}
                 </span>
                 <div className="flex items-center gap-3 font-bold text-[#0B2A5B] text-[13px]">
-                  <Link href={`/customers/${c.id}`}>Profile</Link>
-                  <Link href={`/bookings/new?customer=${c.id}`}>Book</Link>
+                  <Link className="tap" href={`/customers/${c.id}`}>Profile</Link>
+                  <Link className="tap" href={`/bookings/new?customer=${c.id}`}>Book</Link>
                 </div>
               </div>
             </div>

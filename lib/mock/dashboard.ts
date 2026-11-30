@@ -230,18 +230,18 @@ export interface StaffAttendanceLogEntry {
 export interface ApprovalItem {
   id: string;
   type:
-    | "Booking"
-    | "Free Hall Use"
-    | "Booking Cancellation"
-    | "User Access"
-    | "Password Reset"
-    | "Deposit Refund"
-    | "Expense"
-    | "Repair Cost"
-    | "Hall Block"
-    | "Record Payment"
-    | "Customer Edit"
-    | "Attendance Override";
+  | "Booking"
+  | "Free Hall Use"
+  | "Booking Cancellation"
+  | "User Access"
+  | "Password Reset"
+  | "Deposit Refund"
+  | "Expense"
+  | "Repair Cost"
+  | "Hall Block"
+  | "Record Payment"
+  | "Customer Edit"
+  | "Attendance Override";
   title: string;
   detail: string;
   amountLabel: string;

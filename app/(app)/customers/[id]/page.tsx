@@ -159,7 +159,7 @@ function CustomerProfileContent() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[12px] font-medium text-[#5B6474]">
-              <Link href="/customers" className="hover:text-[#0B2A5B]">
+              <Link href="/customers" className="tap hover:text-[#0B2A5B]">
                 Customers
               </Link>{" "}
               · Customer profile
@@ -432,13 +432,13 @@ function CustomerProfileContent() {
 
               <div className="p-5">
                 {activeTab === "history" && (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto stack-sm">
                     {customerBookings.length === 0 ? (
                       <p className="text-[13.5px] text-[#5B6474] py-4">
                         No bookings found for this customer.
                       </p>
                     ) : (
-                      <table className="w-full text-left border-collapse min-w-[560px] text-[13.5px]">
+                      <table data-stack className="w-full text-left border-collapse min-w-[560px] text-[13.5px]">
                         <thead>
                           <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">
                             <th className="py-2.5 pr-3 font-semibold">Booking</th>
@@ -451,10 +451,10 @@ function CustomerProfileContent() {
                         <tbody className="divide-y divide-[#F1ECE1]">
                           {customerBookings.map((b) => (
                             <tr key={b.id} className="hover:bg-[#FAF7F2]/70">
-                              <td className="py-3.5 pr-3">
+                              <td data-label="Booking" className="py-3.5 pr-3">
                                 <Link
                                   href={`/bookings/${b.receiptNo}`}
-                                  className="font-bold text-[#0B2A5B] hover:text-[#C9971C] block"
+                                  className="tap font-bold text-[#0B2A5B] hover:text-[#C9971C] block"
                                 >
                                   {b.eventTitle}
                                 </Link>
@@ -462,12 +462,12 @@ function CustomerProfileContent() {
                                   {formatBookingCode(b.receiptNo)}
                                 </span>
                               </td>
-                              <td className="py-3.5 px-3 text-[#5B6474]">{b.dateLabel}</td>
-                              <td className="py-3.5 px-3 text-[#14213D]">{b.hall}</td>
-                              <td className="notranslate py-3.5 px-3 font-bold text-[#0B2A5B]">
+                              <td data-label="Date" className="py-3.5 px-3 text-[#5B6474]">{b.dateLabel}</td>
+                              <td data-label="Hall" className="py-3.5 px-3 text-[#14213D]">{b.hall}</td>
+                              <td data-label="Rent" className="notranslate py-3.5 px-3 font-bold text-[#0B2A5B]">
                                 {b.isFreeUse ? "Free" : `₹${b.rent.toLocaleString("en-IN")}`}
                               </td>
-                              <td className="py-3.5 pl-3 text-right">
+                              <td data-label="Status" className="py-3.5 pl-3 text-right">
                                 <StatusBadge status={b.status} />
                               </td>
                             </tr>
@@ -479,13 +479,13 @@ function CustomerProfileContent() {
                 )}
 
                 {activeTab === "ledger" && (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto stack-sm">
                     {ledgerRows.length === 0 ? (
                       <p className="text-[13.5px] text-[#5B6474] py-4">
                         No ledger transactions yet.
                       </p>
                     ) : (
-                      <table className="w-full text-left border-collapse min-w-[600px] text-[13px]">
+                      <table data-stack className="w-full text-left border-collapse min-w-[600px] text-[13px]">
                         <thead>
                           <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">
                             <th className="py-2.5 pr-3 font-semibold">Date</th>
@@ -499,18 +499,18 @@ function CustomerProfileContent() {
                         <tbody className="divide-y divide-[#F1ECE1]">
                           {ledgerRows.map((row) => (
                             <tr key={row.id}>
-                              <td className="py-3 pr-3 text-[#5B6474]">{row.date}</td>
-                              <td className="py-3 px-3 font-medium text-[#0B2A5B]">
+                              <td data-label="Date" className="py-3 pr-3 text-[#5B6474]">{row.date}</td>
+                              <td data-label="Particulars" className="py-3 px-3 font-medium text-[#0B2A5B]">
                                 {row.description}
                               </td>
-                              <td className="notranslate py-3 px-3 text-[#5B6474]">{row.ref}</td>
-                              <td className="notranslate py-3 px-3 text-right font-semibold text-[#0B2A5B]">
+                              <td data-label="Ref" className="notranslate py-3 px-3 text-[#5B6474]">{row.ref}</td>
+                              <td data-label="Debit" className="notranslate py-3 px-3 text-right font-semibold text-[#0B2A5B]">
                                 {row.debit > 0 ? `₹${row.debit.toLocaleString("en-IN")}` : "—"}
                               </td>
-                              <td className="notranslate py-3 px-3 text-right font-semibold text-[#15803D]">
+                              <td data-label="Credit" className="notranslate py-3 px-3 text-right font-semibold text-[#15803D]">
                                 {row.credit > 0 ? `₹${row.credit.toLocaleString("en-IN")}` : "—"}
                               </td>
-                              <td className="notranslate py-3 pl-3 text-right font-extrabold text-[#0B2A5B]">
+                              <td data-label="Balance" className="notranslate py-3 pl-3 text-right font-extrabold text-[#0B2A5B]">
                                 ₹{row.balance.toLocaleString("en-IN")}
                               </td>
                             </tr>

@@ -506,7 +506,7 @@ export default function NewBookingForm({
       <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
         Event Type *
       </label>
-      <select
+      <select aria-label="Event Type"
         value={eventType}
         onChange={(e) => setEventType(e.target.value)}
         style={{ minHeight: "44px" }}
@@ -523,7 +523,7 @@ export default function NewBookingForm({
           <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
             Name of Occasion *
           </label>
-          <input
+          <input aria-label="Name of Occasion"
             type="text"
             required
             value={customOccasion}
@@ -566,7 +566,7 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 Customer Name *
               </label>
-              <input
+              <input aria-label="Customer Name"
                 type="text"
                 required
                 value={customerName}
@@ -585,7 +585,7 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 Hall / Venue *
               </label>
-              <select
+              <select aria-label="Hall / Venue"
                 value={hall}
                 onChange={(e) => setHall(e.target.value as HallName)}
                 style={{ minHeight: "44px" }}
@@ -603,7 +603,7 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 Expected Guests
               </label>
-              <input
+              <input aria-label="Expected Guests"
                 type="number"
                 min={10}
                 value={guests}
@@ -863,7 +863,7 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>Hall Rent (₹)</span>
               </label>
-              <input
+              <input aria-label="Hall Rent (₹)"
                 type="number"
                 min={0}
                 disabled={!isFreeUse}
@@ -883,7 +883,7 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>A.C. Charges (₹)</span>
               </label>
-              <input
+              <input aria-label="A.C. Charges (₹)"
                 type="number"
                 min={0}
                 disabled={!isFreeUse}
@@ -907,7 +907,7 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>Security Deposit (₹)</span>
               </label>
-              <input
+              <input aria-label="Security Deposit (₹)"
                 type="number"
                 min={0}
                 disabled={!isFreeUse}
@@ -985,7 +985,7 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 Payment Mode
               </label>
-              <select
+              <select aria-label="Payment Mode"
                 value={paymentMode}
                 onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
                 style={{ minHeight: "44px" }}
@@ -1084,7 +1084,7 @@ export default function NewBookingForm({
 
           <Link
             href="/calendar"
-            className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] pt-1"
+            className="tap inline-flex items-center gap-1 text-[12.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] pt-1"
           >
             <span>Open calendar</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -1152,7 +1152,7 @@ export default function NewBookingForm({
                 Awaiting Admin approval (required before confirmation)
               </div>
             ) : (
-              <select
+              <select aria-label="Status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as BookingStatus)}
                 style={{ minHeight: "42px" }}

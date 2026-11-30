@@ -129,7 +129,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
           <div className="text-[12.5px]">
             {todayBooking ? (
               <>
-                <span style={{ color: "#78716C" }}>Pending: </span>
+                <span style={{ color: "#6B6560" }}>Pending: </span>
                 <span style={{ color: "#DC2626", fontWeight: 700 }}>
                   ₹{todayTotalDue.toLocaleString("en-IN")} balance
                 </span>
@@ -171,7 +171,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
                   borderRadius: "10px",
                   backgroundColor: "#ECFDF5",
                   border: "1px solid #A7F3D0",
-                  color: "#059669",
+                  color: "#047857",
                 }}
                 className="flex items-center justify-center group-hover:scale-110 transition-transform shrink-0"
               >
@@ -234,7 +234,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
             <span>Action required</span>
           </span>
           <span
-            style={{ color: "#059669", fontSize: "12.5px", fontWeight: 700 }}
+            style={{ color: "#047857", fontSize: "12.5px", fontWeight: 700 }}
             className="flex items-center gap-1 group-hover:translate-x-1 transition-transform"
           >
             <span>Collect</span>

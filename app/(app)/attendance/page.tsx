@@ -838,14 +838,14 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => exportAttendanceCsv(adminVisibleLogs)}
-                    className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#F4CF6A] hover:underline cursor-pointer"
+                    className="tap inline-flex items-center gap-1.5 text-[14px] font-bold text-[#F4CF6A] hover:underline cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>Export CSV</span>
                   </button>
                   <Link
                     href="/reports"
-                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-white/85 hover:text-[#F4CF6A]"
+                    className="tap inline-flex items-center gap-1 text-[12.5px] font-semibold text-white/85 hover:text-[#F4CF6A]"
                   >
                     <span>Reports</span>
                     <ArrowRight className="w-3.5 h-3.5" />

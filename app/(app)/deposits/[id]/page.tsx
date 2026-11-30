@@ -365,7 +365,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                     <label className="block text-[11.5px] font-semibold text-[#14213D] mb-1">
                       Damage Item *
                     </label>
-                    <input
+                    <input aria-label="Damage Item"
                       type="text"
                       required
                       value={dedItem}
@@ -378,7 +378,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                     <label className="block text-[11.5px] font-semibold text-[#14213D] mb-1">
                       Found In
                     </label>
-                    <input
+                    <input aria-label="Found In"
                       type="text"
                       value={dedLocation}
                       onChange={(e) => setDedLocation(e.target.value)}
@@ -390,7 +390,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                       Photos / Amount (₹)
                     </label>
                     <div className="flex gap-1.5">
-                      <input
+                      <input aria-label="Photos / Amount (₹)"
                         type="number"
                         min={0}
                         max={10}
@@ -399,7 +399,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                         className="w-14 h-9 rounded-lg border border-[#E5D9BF] bg-white px-2 text-[12.5px]"
                         title="Photo count"
                       />
-                      <input
+                      <input aria-label="Photos / Amount (₹)"
                         type="number"
                         min={0}
                         value={dedAmount}
@@ -465,8 +465,8 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                 </div>
               </div>
 
-              <div className="hidden sm:block overflow-x-auto" tabIndex={0} aria-label="Damage deductions table">
-                <table className="w-full text-left border-collapse min-w-[500px] text-[13.5px]">
+              <div className="hidden sm:block overflow-x-auto stack-sm" tabIndex={0} aria-label="Damage deductions table">
+                <table data-stack className="w-full text-left border-collapse min-w-[500px] text-[13.5px]">
                   <thead>
                     <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">
                       <th className="py-2.5 pr-3 font-semibold">Item</th>
@@ -486,9 +486,9 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                     ) : (
                       items.map((d) => (
                         <tr key={d.id}>
-                          <td className="py-3 pr-3 font-bold text-[#0B2A5B]">{d.item}</td>
-                          <td className="py-3 px-3 text-[#5B6474]">{d.location}</td>
-                          <td className="py-3 px-3 font-semibold text-[#0B2A5B]">
+                          <td data-label="Item" className="py-3 pr-3 font-bold text-[#0B2A5B]">{d.item}</td>
+                          <td data-label="Found in" className="py-3 px-3 text-[#5B6474]">{d.location}</td>
+                          <td data-label="Evidence" className="py-3 px-3 font-semibold text-[#0B2A5B]">
                             <span className="inline-flex items-center gap-1">
                               <Camera className="w-3.5 h-3.5 text-[#C9971C]" />
                               <span>
@@ -496,7 +496,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                               </span>
                             </span>
                           </td>
-                          <td className="notranslate py-3 pl-3 text-right font-bold text-[#0B2A5B]">
+                          <td data-label="Amount" className="notranslate py-3 pl-3 text-right font-bold text-[#0B2A5B]">
                             ₹{d.amount.toLocaleString("en-IN")}
                           </td>
                           <td className="py-3 pl-2 text-right">
@@ -518,7 +518,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                       <td colSpan={3} className="py-3 pr-3 text-[#0B2A5B]">
                         Total deductions
                       </td>
-                      <td className="notranslate py-3 pl-3 text-right text-[#C62828]">
+                      <td data-label="Amount" className="notranslate py-3 pl-3 text-right text-[#C62828]">
                         ₹{totalDeductions.toLocaleString("en-IN")}
                       </td>
                       <td />
@@ -539,7 +539,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                   <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                     Refund Mode
                   </label>
-                  <select
+                  <select aria-label="Refund Mode"
                     value={refundMode}
                     disabled={isRefunded}
                     onChange={(e) => setRefundMode(e.target.value as PaymentMode)}
@@ -557,7 +557,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                   <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                     UPI ID / Account
                   </label>
-                  <input
+                  <input aria-label="UPI ID / Account"
                     type="text"
                     disabled={isRefunded}
                     value={upiOrAccount}

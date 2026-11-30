@@ -252,7 +252,7 @@ export default function NewMaintenanceRequestPage() {
                   <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                     Category
                   </label>
-                  <select
+                  <select aria-label="Category"
                     value={category}
                     onChange={(e) =>
                       handleCategoryChange(e.target.value as MaintenanceTicket["category"])
@@ -272,7 +272,7 @@ export default function NewMaintenanceRequestPage() {
                   <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                     Sub Category
                   </label>
-                  <select
+                  <select aria-label="Sub Category"
                     value={subCategory}
                     onChange={(e) => setSubCategory(e.target.value)}
                     style={{ minHeight: "44px" }}
@@ -320,7 +320,7 @@ export default function NewMaintenanceRequestPage() {
                   <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                     Location
                   </label>
-                  <select
+                  <select aria-label="Location"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     style={{ minHeight: "44px" }}
@@ -339,7 +339,7 @@ export default function NewMaintenanceRequestPage() {
                 <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                   Request Summary
                 </label>
-                <input
+                <input aria-label="Request Summary"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -373,7 +373,7 @@ export default function NewMaintenanceRequestPage() {
                 <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                   Estimated Cost (₹)
                 </label>
-                <input
+                <input aria-label="Estimated Cost (₹)"
                   type="text"
                   inputMode="numeric"
                   value={estimatedCost}
@@ -436,7 +436,7 @@ export default function NewMaintenanceRequestPage() {
                       <label className="block text-[11.5px] font-semibold mb-1">
                         Vendor Name
                       </label>
-                      <input
+                      <input aria-label="Vendor Name"
                         type="text"
                         required
                         value={quoteVendor}
@@ -449,7 +449,7 @@ export default function NewMaintenanceRequestPage() {
                       <label className="block text-[11.5px] font-semibold mb-1">
                         Quote (₹)
                       </label>
-                      <input
+                      <input aria-label="Quote (₹)"
                         type="text"
                         inputMode="numeric"
                         value={quoteAmount}
@@ -584,7 +584,7 @@ export default function NewMaintenanceRequestPage() {
                       <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                         Date
                       </label>
-                      <input
+                      <input aria-label="Date"
                         type="date"
                         value={blockDateISO}
                         onChange={(e) => setBlockDateISO(e.target.value)}
@@ -596,7 +596,7 @@ export default function NewMaintenanceRequestPage() {
                       <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                         From
                       </label>
-                      <input
+                      <input aria-label="From"
                         type="text"
                         value={blockFrom}
                         onChange={(e) => setBlockFrom(e.target.value)}
@@ -608,7 +608,7 @@ export default function NewMaintenanceRequestPage() {
                       <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                         To
                       </label>
-                      <input
+                      <input aria-label="To"
                         type="text"
                         value={blockTo}
                         onChange={(e) => setBlockTo(e.target.value)}

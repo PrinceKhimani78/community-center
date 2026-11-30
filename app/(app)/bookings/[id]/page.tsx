@@ -282,7 +282,7 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[12px] font-medium text-[#5B6474]">
-              <Link href="/bookings" className="hover:text-[#0B2A5B]">
+              <Link href="/bookings" className="tap hover:text-[#0B2A5B]">
                 Bookings
               </Link>{" "}
               · Booking details
@@ -635,7 +635,7 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
                 </h3>
                 <Link
                   href="/payments"
-                  className="text-[12.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
+                  className="tap text-[12.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
                 >
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>Record payment</span>
@@ -647,8 +647,8 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
                   No payments recorded for this booking yet.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[520px] text-[13px]">
+                <div className="overflow-x-auto stack-sm">
+                  <table data-stack className="w-full text-left border-collapse min-w-[520px] text-[13px]">
                     <thead>
                       <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">
                         <th className="py-2.5 pr-3 font-semibold">Receipt</th>
@@ -662,17 +662,17 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
                     <tbody className="divide-y divide-[#F1ECE1]">
                       {bookingPayments.map((p) => (
                         <tr key={p.id}>
-                          <td className="notranslate py-3 pr-3 font-bold text-[#0B2A5B]">{p.receiptNo}</td>
-                          <td className="py-3 px-3 text-[#5B6474]">{p.dateLabel}</td>
-                          <td className="py-3 px-3 text-[#14213D]">{p.type}</td>
-                          <td className="py-3 px-3 text-[#5B6474]">{p.mode}</td>
-                          <td className="notranslate py-3 pl-3 text-right font-bold text-[#15803D]">
+                          <td data-label="Receipt" className="notranslate py-3 pr-3 font-bold text-[#0B2A5B]">{p.receiptNo}</td>
+                          <td data-label="Date" className="py-3 px-3 text-[#5B6474]">{p.dateLabel}</td>
+                          <td data-label="Type" className="py-3 px-3 text-[#14213D]">{p.type}</td>
+                          <td data-label="Mode" className="py-3 px-3 text-[#5B6474]">{p.mode}</td>
+                          <td data-label="Amount" className="notranslate py-3 pl-3 text-right font-bold text-[#15803D]">
                             ₹{p.amount.toLocaleString("en-IN")}
                           </td>
-                          <td className="py-3 pl-3 text-right">
+                          <td data-label="Print" className="py-3 pl-3 text-right">
                             <Link
                               href={`/invoices/${booking.receiptNo}?type=payment`}
-                              className="inline-flex items-center gap-1 text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C]"
+                              className="tap inline-flex items-center gap-1 text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C]"
                             >
                               <Printer className="w-3.5 h-3.5" />
                               <span>Receipt</span>

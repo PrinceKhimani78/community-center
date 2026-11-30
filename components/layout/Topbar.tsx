@@ -142,7 +142,7 @@ export default function Topbar({ title }: TopbarProps) {
             {displayTitle}
           </h1>
           <span
-            style={{ color: "#78716C", fontSize: "12px", fontWeight: 500 }}
+            style={{ color: "#6B6560", fontSize: "12px", fontWeight: 500 }}
             className="hidden 2xl:inline truncate"
           >
             · {displaySubtitle}
@@ -261,7 +261,7 @@ export default function Topbar({ title }: TopbarProps) {
               <span style={{ color: "#0B2A5B", fontSize: "13px", fontWeight: 700 }}>
                 {userName}
               </span>
-              <span style={{ color: "#78716C", fontSize: "11px", fontWeight: 500 }}>
+              <span style={{ color: "#6B6560", fontSize: "11px", fontWeight: 500 }}>
                 {userRoleTitle}
               </span>
             </div>

@@ -41,8 +41,8 @@ export default function ComingUp() {
         </div>
         <Link
           href="/calendar"
-          style={{ color: "#C9971C", fontSize: "13px", fontWeight: 600 }}
-          className="hover:underline inline-flex items-center gap-1 group"
+          style={{ color: "#8A6200", fontSize: "13px", fontWeight: 600 }}
+          className="tap hover:underline inline-flex items-center gap-1 group"
         >
           <span>Open Calendar</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -644,7 +644,7 @@ export default function PropertyInspectionView({
                             isOk ? item.note || "Needs attention" : ""
                           )
                         }
-                        className={`text-[12.5px] font-extrabold shrink-0 cursor-pointer ${
+                        className={`tap text-[12.5px] font-extrabold shrink-0 cursor-pointer ${
                           isOk ? "text-[#15803D]" : "text-[#C62828]"
                         }`}
                       >
@@ -718,7 +718,7 @@ export default function PropertyInspectionView({
                   <label className="block text-[11.5px] font-semibold text-[#5B6474] mb-1">
                     Tag photo to item (optional)
                   </label>
-                  <select
+                  <select aria-label="Tag photo to item (optional)"
                     value={photoTagItemId}
                     onChange={(e) => setPhotoTagItemId(e.target.value)}
                     className="w-full h-9 rounded-lg border border-[#EFE4CC] bg-[#FAF7F2] px-2.5 text-[12.5px] font-semibold text-[#0B2A5B]"
@@ -929,7 +929,7 @@ export default function PropertyInspectionView({
                   <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
                     Opening Unit
                   </label>
-                  <input
+                  <input aria-label="Opening Unit"
                     type="number"
                     min={0}
                     step="0.1"
@@ -946,7 +946,7 @@ export default function PropertyInspectionView({
                   <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
                     Closing Unit
                   </label>
-                  <input
+                  <input aria-label="Closing Unit"
                     type="number"
                     min={0}
                     step="0.1"
@@ -963,7 +963,7 @@ export default function PropertyInspectionView({
                   <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
                     Rate (₹/unit)
                   </label>
-                  <input
+                  <input aria-label="Rate (₹/unit)"
                     type="number"
                     min={0}
                     step="0.5"

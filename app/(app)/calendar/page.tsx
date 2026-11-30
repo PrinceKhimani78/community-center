@@ -542,7 +542,7 @@ export default function CalendarPage() {
                           cellBookedOut
                             ? "opacity-80 cursor-not-allowed"
                             : isPast
-                            ? "opacity-75 cursor-pointer hover:border-[#CBD5E1]"
+                            ? "cursor-pointer hover:border-[#CBD5E1]"
                             : "cursor-pointer hover:border-[#E2B544]"
                         }`}
                       >
@@ -552,9 +552,9 @@ export default function CalendarPage() {
                               cellBookedOut
                                 ? "text-slate-500 line-through"
                                 : isToday
-                                ? "text-[#C9971C]"
+                                ? "text-[#8A6200]"
                                 : isPast
-                                ? "text-slate-400"
+                                ? "text-slate-500"
                                 : "text-[#0B2A5B]"
                             }`}
                           >
@@ -753,7 +753,7 @@ export default function CalendarPage() {
                               href={`/bookings/new?date=${selectedDateISO}&hall=${encodeURIComponent(
                                 hallName
                               )}`}
-                              className="text-[12px] font-bold text-[#15803D] hover:underline"
+                              className="tap text-[12px] font-bold text-[#15803D] hover:underline"
                             >
                               Available · + Reserve
                             </Link>
@@ -831,7 +831,7 @@ export default function CalendarPage() {
                   {selectedTotalCount} {selectedTotalCount === 1 ? "item" : "items"}
                 </span>
                 {selectedDateInPast ? (
-                  <span className="md:hidden text-[11.5px] font-bold text-slate-400">
+                  <span className="md:hidden text-[11.5px] font-bold text-slate-500">
                     Past
                   </span>
                 ) : selectedDateBookedOut ? (
@@ -841,7 +841,7 @@ export default function CalendarPage() {
                 ) : (
                   <Link
                     href={`/bookings/new?date=${selectedDateISO}`}
-                    className="md:hidden text-[12.5px] font-bold text-[#0B2A5B]"
+                    className="tap md:hidden text-[12.5px] font-bold text-[#0B2A5B]"
                   >
                     + Reserve
                   </Link>
@@ -858,7 +858,7 @@ export default function CalendarPage() {
                   <Link
                     href={`/bookings/new?date=${selectedDateISO}`}
                     style={{ minHeight: "40px" }}
-                    className="interactive-btn inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold"
+                    className="tap interactive-btn inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold"
                   >
                     + Reserve This Date
                   </Link>

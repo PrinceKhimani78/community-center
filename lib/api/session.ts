@@ -10,12 +10,15 @@ export interface SessionCookiePayload {
   authenticatedAt?: string;
 }
 
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString("hex");
+
 function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET?.trim() ||
-    process.env.JWT_SECRET?.trim() ||
-    `${process.env.BACKEND_API_URL || "https://api.hmyvalibhoycc-dhari.com"}::valibhoy-cc-session-v1`
-  );
+  const envSecret = process.env.SESSION_SECRET?.trim() || process.env.JWT_SECRET?.trim();
+  if (envSecret) return envSecret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET or JWT_SECRET environment variable must be set in production.");
+  }
+  return EPHEMERAL_DEV_SECRET;
 }
 
 export function signSessionCookie(payload: SessionCookiePayload): string {
@@ -36,10 +39,17 @@ export function verifySessionCookie(rawValue?: string | null): SessionCookiePayl
   const sig = rawValue.slice(dotIdx + 1);
   if (!encoded || !sig) return null;
 
-  const expectedSig = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(encoded)
-    .digest("base64url");
+  let secret: string;
+  try {
+    secret = getSessionSecret();
+  } catch (error) {
+    // Without a secret no cookie can be trusted. Treat the visitor as signed out
+    // so the login page still renders.
+    console.error(error);
+    return null;
+  }
+
+  const expectedSig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
 
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);

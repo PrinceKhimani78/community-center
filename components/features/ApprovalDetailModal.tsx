@@ -84,6 +84,21 @@ export default function ApprovalDetailModal({
     setAdminNote(item?.adminNote || "");
   }, [item?.id, item?.adminNote]);
 
+  useEffect(() => {
+    if (!item) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (previewPhoto) {
+          setPreviewPhoto(null);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [item, previewPhoto, onClose]);
+
   const refNo = item?.referenceNo || "";
   const refUpper = refNo.toUpperCase();
 

@@ -53,8 +53,8 @@ export default function ActionList() {
         {role === "admin" && (
           <Link
             href="/notifications"
-            style={{ color: "#C9971C", fontSize: "13px", fontWeight: 600 }}
-            className="hover:underline flex items-center gap-1 group"
+            style={{ color: "#8A6200", fontSize: "13px", fontWeight: 600 }}
+            className="tap hover:underline flex items-center gap-1 group"
           >
             <span>All alerts</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />

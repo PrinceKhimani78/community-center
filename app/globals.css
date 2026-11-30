@@ -53,6 +53,121 @@ body {
   }
 }
 
+/* Tables turn into stacked rows when their box is too narrow to show every column */
+.stack-sm,
+.stack-lg {
+  container-type: inline-size;
+}
+
+@media screen {
+  @container (max-width: 619px) {
+    .stack-sm table[data-stack],
+    .stack-sm table[data-stack] tbody,
+    .stack-sm table[data-stack] tfoot,
+    .stack-sm table[data-stack] tr,
+    .stack-sm table[data-stack] td {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .stack-sm table[data-stack] thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .stack-sm table[data-stack] tr {
+      display: flow-root;
+      padding: 10px 14px;
+    }
+    .stack-sm table[data-stack] td {
+      display: flow-root;
+      padding: 3px 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .stack-sm table[data-stack] td:empty {
+      display: none;
+    }
+    .stack-sm table[data-stack] td[colspan] {
+      text-align: left;
+    }
+    .stack-sm table[data-stack] td[data-label]::before {
+      content: attr(data-label);
+      float: left;
+      margin-right: 12px;
+      color: #5B6474;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  }
+
+  @container (max-width: 779px) {
+    .stack-lg table[data-stack],
+    .stack-lg table[data-stack] tbody,
+    .stack-lg table[data-stack] tfoot,
+    .stack-lg table[data-stack] tr,
+    .stack-lg table[data-stack] td {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .stack-lg table[data-stack] thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .stack-lg table[data-stack] tr {
+      display: flow-root;
+      padding: 10px 14px;
+    }
+    .stack-lg table[data-stack] td {
+      display: flow-root;
+      padding: 3px 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .stack-lg table[data-stack] td:empty {
+      display: none;
+    }
+    .stack-lg table[data-stack] td[colspan] {
+      text-align: left;
+    }
+    .stack-lg table[data-stack] td[data-label]::before {
+      content: attr(data-label);
+      float: left;
+      margin-right: 12px;
+      color: #5B6474;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  }
+}
+
+/* Larger tap areas on phones, tablets and touch screens */
+@layer components {
+  @media (max-width: 1023px), (pointer: coarse) {
+    .tap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      min-width: 32px;
+    }
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
+
 [lang="gu"] {
   font-family: var(--font-gujarati), 'Noto Sans Gujarati', 'Gujarati Sangam MN', 'Shruti', sans-serif;
 }

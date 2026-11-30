@@ -325,9 +325,9 @@ export default function ReportsView() {
 
       {/* Active Report Table */}
       <div className="bg-white rounded-2xl border border-[#EFE4CC] overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto" tabIndex={0} aria-label="Report data table">
+        <div className="overflow-x-auto stack-lg" tabIndex={0} aria-label="Report data table">
           {activeTab === "bookings" && (
-            <table className="w-full text-left text-[13px] min-w-[760px]">
+            <table data-stack className="w-full text-left text-[13px] min-w-[760px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">
                 <tr>
                   <th className="py-3 px-4">Code</th>
@@ -342,24 +342,24 @@ export default function ReportsView() {
               <tbody className="divide-y divide-[#F1ECE1]">
                 {filteredBookings.map((b) => (
                   <tr key={b.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">
+                    <td data-label="Code" className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">
                       {formatBookingCode(b.receiptNo)}
                     </td>
-                    <td className="py-3 px-4">
+                    <td data-label="Event & Applicant" className="py-3 px-4">
                       <div className="font-bold text-[#0B2A5B]">{b.eventTitle}</div>
                       <div className="text-[11.5px] text-[#5B6474]">{b.applicantName}</div>
                     </td>
-                    <td className="py-3 px-4 text-[#14213D]">
+                    <td data-label="Hall" className="py-3 px-4 text-[#14213D]">
                       {b.hall} {b.isAC ? "(AC)" : ""}
                     </td>
-                    <td className="py-3 px-4 text-[#5B6474]">{b.dateLabel}</td>
-                    <td className="py-3 px-4 text-right notranslate font-semibold">
+                    <td data-label="Date" className="py-3 px-4 text-[#5B6474]">{b.dateLabel}</td>
+                    <td data-label="Rent" className="py-3 px-4 text-right notranslate font-semibold">
                       ₹{b.rent.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right notranslate font-bold text-[#15803D]">
+                    <td data-label="Paid" className="py-3 px-4 text-right notranslate font-bold text-[#15803D]">
                       ₹{b.paid.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td data-label="Status" className="py-3 px-4 text-right">
                       <StatusBadge status={b.status} />
                     </td>
                   </tr>
@@ -370,20 +370,20 @@ export default function ReportsView() {
                   <td colSpan={4} className="py-3 px-4">
                     Totals ({filteredBookings.length} bookings)
                   </td>
-                  <td className="py-3 px-4 text-right notranslate">
+                  <td data-label="Rent" className="py-3 px-4 text-right notranslate">
                     ₹{grossRent.toLocaleString("en-IN")}
                   </td>
-                  <td className="py-3 px-4 text-right notranslate text-[#15803D]">
+                  <td data-label="Paid" className="py-3 px-4 text-right notranslate text-[#15803D]">
                     ₹{filteredBookings.reduce((s, b) => s + b.paid, 0).toLocaleString("en-IN")}
                   </td>
-                  <td />
+                  <td data-label="Status" />
                 </tr>
               </tfoot>
             </table>
           )}
 
           {activeTab === "payments" && (
-            <table className="w-full text-left text-[13px] min-w-[720px]">
+            <table data-stack className="w-full text-left text-[13px] min-w-[720px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">
                 <tr>
                   <th className="py-3 px-4">Receipt</th>
@@ -397,19 +397,19 @@ export default function ReportsView() {
               <tbody className="divide-y divide-[#F1ECE1]">
                 {filteredPayments.map((p) => (
                   <tr key={p.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">{p.receiptNo}</td>
-                    <td className="py-3 px-4">
+                    <td data-label="Receipt" className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">{p.receiptNo}</td>
+                    <td data-label="Booking / Applicant" className="py-3 px-4">
                       <div className="font-bold text-[#0B2A5B]">
                         {formatBookingCode(p.bookingReceiptNo)}
                       </div>
                       <div className="text-[11.5px] text-[#5B6474]">{p.applicantName}</div>
                     </td>
-                    <td className="py-3 px-4">{p.type}</td>
-                    <td className="py-3 px-4 text-[#5B6474]">
+                    <td data-label="Type" className="py-3 px-4">{p.type}</td>
+                    <td data-label="Mode & Ref" className="py-3 px-4 text-[#5B6474]">
                       {p.mode} {p.reference ? `· ${p.reference}` : ""}
                     </td>
-                    <td className="py-3 px-4 text-[#5B6474]">{p.dateLabel}</td>
-                    <td className="py-3 px-4 text-right notranslate font-bold text-[#15803D]">
+                    <td data-label="Date" className="py-3 px-4 text-[#5B6474]">{p.dateLabel}</td>
+                    <td data-label="Amount" className="py-3 px-4 text-right notranslate font-bold text-[#15803D]">
                       ₹{p.amount.toLocaleString("en-IN")}
                     </td>
                   </tr>
@@ -420,7 +420,7 @@ export default function ReportsView() {
                   <td colSpan={5} className="py-3 px-4">
                     Total Collections ({filteredPayments.length} receipts)
                   </td>
-                  <td className="py-3 px-4 text-right notranslate text-[#15803D]">
+                  <td data-label="Amount" className="py-3 px-4 text-right notranslate text-[#15803D]">
                     ₹{totalCollections.toLocaleString("en-IN")}
                   </td>
                 </tr>
@@ -429,7 +429,7 @@ export default function ReportsView() {
           )}
 
           {activeTab === "expenses" && (
-            <table className="w-full text-left text-[13px] min-w-[680px]">
+            <table data-stack className="w-full text-left text-[13px] min-w-[680px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">
                 <tr>
                   <th className="py-3 px-4">Title</th>
@@ -443,14 +443,14 @@ export default function ReportsView() {
               <tbody className="divide-y divide-[#F1ECE1]">
                 {expenses.map((e) => (
                   <tr key={e.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 font-bold text-[#0B2A5B]">{e.title}</td>
-                    <td className="py-3 px-4">{e.category}</td>
-                    <td className="py-3 px-4 text-[#5B6474]">{e.paidTo}</td>
-                    <td className="py-3 px-4 text-[#5B6474]">{e.dateLabel}</td>
-                    <td className="py-3 px-4 text-right notranslate font-bold text-[#C62828]">
+                    <td data-label="Title" className="py-3 px-4 font-bold text-[#0B2A5B]">{e.title}</td>
+                    <td data-label="Category" className="py-3 px-4">{e.category}</td>
+                    <td data-label="Paid To" className="py-3 px-4 text-[#5B6474]">{e.paidTo}</td>
+                    <td data-label="Date" className="py-3 px-4 text-[#5B6474]">{e.dateLabel}</td>
+                    <td data-label="Amount" className="py-3 px-4 text-right notranslate font-bold text-[#C62828]">
                       ₹{e.amount.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td data-label="Status" className="py-3 px-4 text-right">
                       <StatusBadge status={e.status} />
                     </td>
                   </tr>
@@ -461,17 +461,17 @@ export default function ReportsView() {
                   <td colSpan={4} className="py-3 px-4">
                     Total Expenses ({expenses.length} entries)
                   </td>
-                  <td className="py-3 px-4 text-right notranslate text-[#C62828]">
+                  <td data-label="Amount" className="py-3 px-4 text-right notranslate text-[#C62828]">
                     ₹{totalExpenses.toLocaleString("en-IN")}
                   </td>
-                  <td />
+                  <td data-label="Status" />
                 </tr>
               </tfoot>
             </table>
           )}
 
           {activeTab === "refunds" && (
-            <table className="w-full text-left text-[13px] min-w-[760px]">
+            <table data-stack className="w-full text-left text-[13px] min-w-[760px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">
                 <tr>
                   <th className="py-3 px-4">Booking</th>
@@ -486,24 +486,24 @@ export default function ReportsView() {
               <tbody className="divide-y divide-[#F1ECE1]">
                 {filteredRefunds.map((r) => (
                   <tr key={r.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">
+                    <td data-label="Booking" className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">
                       {formatBookingCode(r.bookingReceiptNo)}
                     </td>
-                    <td className="py-3 px-4">
+                    <td data-label="Applicant" className="py-3 px-4">
                       <div className="font-bold text-[#0B2A5B]">{r.applicantName}</div>
                       <div className="text-[11.5px] text-[#5B6474]">{r.eventDate}</div>
                     </td>
-                    <td className="py-3 px-4 text-right notranslate">
+                    <td data-label="Held" className="py-3 px-4 text-right notranslate">
                       ₹{r.heldAmount.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right notranslate text-[#C62828] font-semibold">
+                    <td data-label="Deductions" className="py-3 px-4 text-right notranslate text-[#C62828] font-semibold">
                       ₹{r.deductionAmount.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right notranslate text-[#15803D] font-bold">
+                    <td data-label="Net Refund" className="py-3 px-4 text-right notranslate text-[#15803D] font-bold">
                       ₹{Math.max(0, r.heldAmount - r.deductionAmount).toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4">{r.refundMode}</td>
-                    <td className="py-3 px-4 text-right">
+                    <td data-label="Mode" className="py-3 px-4">{r.refundMode}</td>
+                    <td data-label="Status" className="py-3 px-4 text-right">
                       <StatusBadge status={r.status} />
                     </td>
                   </tr>
@@ -514,13 +514,13 @@ export default function ReportsView() {
                   <td colSpan={2} className="py-3 px-4">
                     Totals ({filteredRefunds.length} refunds)
                   </td>
-                  <td className="py-3 px-4 text-right notranslate">
+                  <td data-label="Held" className="py-3 px-4 text-right notranslate">
                     ₹{filteredRefunds.reduce((s, r) => s + r.heldAmount, 0).toLocaleString("en-IN")}
                   </td>
-                  <td className="py-3 px-4 text-right notranslate text-[#C62828]">
+                  <td data-label="Deductions" className="py-3 px-4 text-right notranslate text-[#C62828]">
                     ₹{filteredRefunds.reduce((s, r) => s + r.deductionAmount, 0).toLocaleString("en-IN")}
                   </td>
-                  <td className="py-3 px-4 text-right notranslate text-[#15803D]">
+                  <td data-label="Net Refund" className="py-3 px-4 text-right notranslate text-[#15803D]">
                     ₹
                     {filteredRefunds
                       .reduce((s, r) => s + Math.max(0, r.heldAmount - r.deductionAmount), 0)
@@ -533,7 +533,7 @@ export default function ReportsView() {
           )}
 
           {activeTab === "maintenance" && (
-            <table className="w-full text-left text-[13px] min-w-[740px]">
+            <table data-stack className="w-full text-left text-[13px] min-w-[740px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">
                 <tr>
                   <th className="py-3 px-4">Ticket</th>
@@ -547,18 +547,18 @@ export default function ReportsView() {
               <tbody className="divide-y divide-[#F1ECE1]">
                 {filteredTickets.map((t) => (
                   <tr key={t.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">{t.ticketNo}</td>
-                    <td className="py-3 px-4 font-bold text-[#0B2A5B]">{t.title}</td>
-                    <td className="py-3 px-4 text-[#5B6474]">
+                    <td data-label="Ticket" className="py-3 px-4 notranslate font-bold text-[#0B2A5B]">{t.ticketNo}</td>
+                    <td data-label="Title" className="py-3 px-4 font-bold text-[#0B2A5B]">{t.title}</td>
+                    <td data-label="Category & Location" className="py-3 px-4 text-[#5B6474]">
                       {t.category} · {t.location}
                     </td>
-                    <td className="py-3 px-4">
+                    <td data-label="Priority" className="py-3 px-4">
                       <StatusBadge status={t.priority} />
                     </td>
-                    <td className="py-3 px-4 text-right notranslate font-bold">
+                    <td data-label="Est. Cost" className="py-3 px-4 text-right notranslate font-bold">
                       ₹{t.estimatedCost.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td data-label="Status" className="py-3 px-4 text-right">
                       <StatusBadge status={t.status} />
                     </td>
                   </tr>
@@ -569,10 +569,10 @@ export default function ReportsView() {
                   <td colSpan={4} className="py-3 px-4">
                     Total Repair Estimate ({filteredTickets.length} tickets)
                   </td>
-                  <td className="py-3 px-4 text-right notranslate">
+                  <td data-label="Est. Cost" className="py-3 px-4 text-right notranslate">
                     ₹{filteredTickets.reduce((s, t) => s + t.estimatedCost, 0).toLocaleString("en-IN")}
                   </td>
-                  <td />
+                  <td data-label="Status" />
                 </tr>
               </tfoot>
             </table>

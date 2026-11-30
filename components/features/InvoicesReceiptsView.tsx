@@ -481,7 +481,7 @@ export default function InvoicesReceiptsView({
                         <div
                           className={`px-4 py-3 flex justify-between font-extrabold text-[15.5px] ${
                             balanceDue === 0
-                              ? "bg-[#E6F4EA] text-[#15803D]"
+                              ? "bg-[#E6F4EA] text-[#136F35]"
                               : "bg-[#FEF2F2] text-[#C62828]"
                           }`}
                         >
@@ -521,7 +521,7 @@ export default function InvoicesReceiptsView({
                           </div>
                         ))
                       )}
-                      <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D] text-[15px]">
+                      <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#136F35] text-[15px]">
                         <span>Total Received</span>
                         <span className="notranslate">
                           ₹{booking.paid.toLocaleString("en-IN")}
@@ -598,7 +598,7 @@ export default function InvoicesReceiptsView({
                                 − ₹{Math.max(0, ded - electricityCharge).toLocaleString("en-IN")}
                               </span>
                             </div>
-                            <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D] text-[15px]">
+                            <div className="px-4 py-3 bg-[#E6F4EA] flex justify-between font-extrabold text-[#136F35] text-[15px]">
                               <span>
                                 Net Refund ({relatedRefund?.refundMode || "Cash / UPI"})
                               </span>
@@ -649,7 +649,7 @@ export default function InvoicesReceiptsView({
                           </span>
                         </div>
                       )}
-                      <div className="px-4 py-2 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D]">
+                      <div className="px-4 py-2 bg-[#E6F4EA] flex justify-between font-extrabold text-[#136F35]">
                         <span>Net Deposit Refundable</span>
                         <span className="notranslate">
                           ₹

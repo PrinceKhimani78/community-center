@@ -147,7 +147,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Centre Name
               </label>
-              <input
+              <input aria-label="Centre Name"
                 type="text"
                 value={draft.centreName}
                 onChange={(e) => {
@@ -162,7 +162,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Location
               </label>
-              <input
+              <input aria-label="Location"
                 type="text"
                 value={draft.centreLocation}
                 onChange={(e) => {
@@ -178,7 +178,7 @@ function SettingsEditor({
                 <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                   Centre Phone
                 </label>
-                <input
+                <input aria-label="Centre Phone"
                   type="text"
                   value={draft.centrePhone || ""}
                   placeholder="e.g. +91 98250 00000"
@@ -193,7 +193,7 @@ function SettingsEditor({
                 <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                   Max Upload Size (MB)
                 </label>
-                <input
+                <input aria-label="Max Upload Size (MB)"
                   type="number"
                   min={1}
                   max={50}
@@ -224,7 +224,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Latitude
               </label>
-              <input
+              <input aria-label="Latitude"
                 type="number"
                 step="0.0000001"
                 value={draft.geofenceLatitude}
@@ -242,7 +242,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Longitude
               </label>
-              <input
+              <input aria-label="Longitude"
                 type="number"
                 step="0.0000001"
                 value={draft.geofenceLongitude}
@@ -260,7 +260,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Radius (meters)
               </label>
-              <input
+              <input aria-label="Radius (meters)"
                 type="number"
                 min={20}
                 max={5000}
@@ -322,7 +322,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Base Hall Rent / Floor (₹)
               </label>
-              <input
+              <input aria-label="Base Hall Rent / Floor (₹)"
                 type="number"
                 min={0}
                 value={draft.baseRentPerFloor}
@@ -340,7 +340,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 A.C. Charges / Floor (₹)
               </label>
-              <input
+              <input aria-label="A.C. Charges / Floor (₹)"
                 type="number"
                 min={0}
                 value={draft.acSurchargePerFloor}
@@ -358,7 +358,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Default Security Deposit (₹)
               </label>
-              <input
+              <input aria-label="Default Security Deposit (₹)"
                 type="number"
                 min={0}
                 value={draft.defaultSecurityDeposit}
@@ -376,7 +376,7 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Electricity Rate (₹ / unit)
               </label>
-              <input
+              <input aria-label="Electricity Rate (₹ / unit)"
                 type="number"
                 min={0}
                 step="0.5"
@@ -522,6 +522,18 @@ export default function AdminHub({
   const [editActive, setEditActive] = useState(true);
   const [editUserError, setEditUserError] = useState<string | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<SystemUser | null>(null);
+
+  useEffect(() => {
+    if (!editingUser && !pendingDeleteUser) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (pendingDeleteUser) setPendingDeleteUser(null);
+        else if (editingUser) setEditingUser(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editingUser, pendingDeleteUser]);
 
   const visibleUsers = useMemo(() => {
     if (roleFilter === "All") return users;
@@ -721,7 +733,7 @@ export default function AdminHub({
                   <p className="text-[13px] text-[#5B6474]">{item.detail}</p>
                   <p className="text-[13px] font-bold text-[#0B2A5B]">
                     Amount: {item.amountLabel} · Requested by {item.requester}
-                    <span className="ml-2 text-[12px] font-semibold text-[#C9971C] underline-offset-2 hover:underline">
+                    <span className="ml-2 text-[12px] font-semibold text-[#8A6200] underline-offset-2 hover:underline">
                       View details →
                     </span>
                   </p>
@@ -1011,7 +1023,7 @@ export default function AdminHub({
                         <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                           Full Name *
                         </label>
-                        <input
+                        <input aria-label="Full Name"
                           type="text"
                           value={newName}
                           onChange={(e) => setNewName(e.target.value)}
@@ -1023,7 +1035,7 @@ export default function AdminHub({
                         <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                           User ID *
                         </label>
-                        <input
+                        <input aria-label="User ID"
                           type="text"
                           value={newUserId}
                           onChange={(e) => setNewUserId(e.target.value)}
@@ -1036,7 +1048,7 @@ export default function AdminHub({
                           Password *
                         </label>
                         <div className="relative flex items-center">
-                          <input
+                          <input aria-label="Password"
                             type={showNewPassword ? "text" : "password"}
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
@@ -1347,7 +1359,7 @@ export default function AdminHub({
                     <button
                       type="button"
                       onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
+                      className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
                     >
                       Filter →
                     </button>
@@ -1355,12 +1367,12 @@ export default function AdminHub({
                   <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div>
                       <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Outs</div>
-                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#C9971C]">{logoutCount}</div>
+                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#8A6200]">{logoutCount}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
+                      className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
                     >
                       Filter →
                     </button>
@@ -1453,13 +1465,13 @@ export default function AdminHub({
                             {href && (
                               <Link
                                 href={href}
-                                className="text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
+                                className="tap text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
                               >
                                 <span>Open</span>
                                 <ExternalLink className="w-3 h-3" />
                               </Link>
                             )}
-                            <div className="text-right text-[12px] text-[#78716C]">
+                            <div className="text-right text-[12px] text-[#6B6560]">
                               <div className="font-semibold text-[#0B2A5B]">{log.userLabel}</div>
                               <div>{log.timeLabel}</div>
                             </div>
@@ -1516,7 +1528,7 @@ export default function AdminHub({
                   <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                     Full Name *
                   </label>
-                  <input
+                  <input aria-label="Full Name"
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
@@ -1529,7 +1541,7 @@ export default function AdminHub({
                     <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                       User ID *
                     </label>
-                    <input
+                    <input aria-label="User ID"
                       type="text"
                       value={editUserId}
                       onChange={(e) => setEditUserId(e.target.value)}
@@ -1560,7 +1572,7 @@ export default function AdminHub({
                     Password
                   </label>
                   <div className="relative flex items-center">
-                    <input
+                    <input aria-label="Password"
                       type={showEditPassword ? "text" : "password"}
                       value={editPassword}
                       onChange={(e) => setEditPassword(e.target.value)}
