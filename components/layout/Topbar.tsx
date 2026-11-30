@@ -296,7 +296,7 @@ export default function Topbar({ title }: TopbarProps) {
                   className="w-[46px] h-[46px] rounded-full object-contain shrink-0 ring-2 ring-[#E2B544] shadow-md"
                   priority
                 />
-                <div className="min-w-0">
+                <div translate="no" className="notranslate min-w-0">
                   <div className="text-white text-[13px] font-bold leading-tight truncate">
                     Haji Mohamed Yunus Valibhoy Community Centre
                   </div>

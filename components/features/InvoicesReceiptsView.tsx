@@ -756,6 +756,7 @@ export default function InvoicesReceiptsView({
                         />
                       </defs>
                       <text
+                        className="notranslate"
                         fill="currentColor"
                         fontSize="7.8"
                         fontWeight="700"

@@ -210,7 +210,7 @@ export default function Sidebar() {
               className="w-[42px] h-[42px] rounded-full object-contain shrink-0 ring-2 ring-[#E2B544] ring-offset-2 ring-offset-[#071C44] shadow-sm"
               priority
             />
-            <div className="flex flex-col justify-center min-w-0">
+            <div translate="no" className="notranslate flex flex-col justify-center min-w-0">
               <h1
                 style={{ color: "#FFFFFF" }}
                 className="text-[12px] font-bold leading-tight font-poppins"

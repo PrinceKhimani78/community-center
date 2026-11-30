@@ -213,6 +213,8 @@ export default async function LoginPage() {
 
           {/* Heading: Haji Mohamed Yunus Valibhoy Community Centre */}
           <h1
+            translate="no"
+            className="notranslate"
             style={{
               color: "#FFFFFF",
               fontSize: "30px",
@@ -368,6 +370,8 @@ export default async function LoginPage() {
 
             {/* Title */}
             <h1
+              translate="no"
+              className="notranslate"
               style={{
                 color: "#FFFFFF",
                 fontSize: "22px",
