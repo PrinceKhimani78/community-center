@@ -50,3 +50,8 @@ chrome_profile/
 /*_desktop.png
 /*_mobile.png
 /*_sidebar_hover.png
+
+# local QA & status reports
+/QA-Report*/
+/QA-Report*.pdf
+/Project-Status-Report.docx
