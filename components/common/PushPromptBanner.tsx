@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { BellRing, X } from "lucide-react";
-import { subscribeToPushNotifications } from "@/lib/utils/push";
+import { ensurePushSubscribedSilently, subscribeToPushNotifications } from "@/lib/utils/push";
 
 const DISMISS_KEY = "valibhoy_push_prompt_dismissed";
 
@@ -17,6 +17,10 @@ export default function PushPromptBanner() {
       !("Notification" in window) ||
       !("serviceWorker" in navigator)
     ) {
+      return;
+    }
+    if (Notification.permission === "granted") {
+      void ensurePushSubscribedSilently();
       return;
     }
     if (Notification.permission !== "default") return;
