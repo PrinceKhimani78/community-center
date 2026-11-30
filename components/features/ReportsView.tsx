@@ -217,26 +217,29 @@ export default function ReportsView() {
           <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">From Date</label>
           <input
             type="date"
+            aria-label="From Date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="h-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
+            className="h-10 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
           />
         </div>
         <div>
           <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">To Date</label>
           <input
             type="date"
+            aria-label="To Date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="h-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
+            className="h-10 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
           />
         </div>
         <div>
           <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">Hall</label>
           <select
+            aria-label="Filter by Hall"
             value={hallFilter}
             onChange={(e) => setHallFilter(e.target.value as typeof hallFilter)}
-            className="h-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
+            className="h-10 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[12.5px] font-semibold text-[#0B2A5B]"
           >
             <option value="All">All Halls</option>
             <option value="Ground Floor">Ground Floor</option>
@@ -259,41 +262,41 @@ export default function ReportsView() {
       </div>
 
       {/* 6 Summary Metric Tiles */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Bookings</div>
-          <div className="text-[17px] sm:text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">Bookings</div>
+          <div className="text-[18px] sm:text-[20px] font-extrabold text-[#0B2A5B] mt-0.5">
             {filteredBookings.length}
           </div>
         </div>
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Gross Rent</div>
-          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#0B2A5B] mt-0.5 truncate">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">Gross Rent</div>
+          <div className="notranslate text-[16px] sm:text-[18px] xl:text-[19px] font-extrabold text-[#0B2A5B] mt-0.5 whitespace-nowrap">
             ₹{grossRent.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">A.C.</div>
-          <div className="text-[17px] sm:text-[22px] font-extrabold text-[#0B2A5B] mt-0.5">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">A.C.</div>
+          <div className="text-[18px] sm:text-[20px] font-extrabold text-[#0B2A5B] mt-0.5">
             {acBookingCount}
           </div>
         </div>
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Collected</div>
-          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#15803D] mt-0.5 truncate">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">Collected</div>
+          <div className="notranslate text-[16px] sm:text-[18px] xl:text-[19px] font-extrabold text-[#15803D] mt-0.5 whitespace-nowrap">
             ₹{totalCollections.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Expenses</div>
-          <div className="notranslate text-[15px] sm:text-[20px] font-extrabold text-[#C62828] mt-0.5 truncate">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">Expenses</div>
+          <div className="notranslate text-[16px] sm:text-[18px] xl:text-[19px] font-extrabold text-[#C62828] mt-0.5 whitespace-nowrap">
             ₹{totalExpenses.toLocaleString("en-IN")}
           </div>
         </div>
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-          <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Net Surplus</div>
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-3 sm:p-4">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold text-[#5B6474]">Net Surplus</div>
           <div
-            className={`notranslate text-[15px] sm:text-[20px] font-extrabold mt-0.5 truncate ${
+            className={`notranslate text-[16px] sm:text-[18px] xl:text-[19px] font-extrabold mt-0.5 whitespace-nowrap ${
               netSurplus >= 0 ? "text-[#15803D]" : "text-[#C62828]"
             }`}
           >
@@ -322,7 +325,7 @@ export default function ReportsView() {
 
       {/* Active Report Table */}
       <div className="bg-white rounded-2xl border border-[#EFE4CC] overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} aria-label="Report data table">
           {activeTab === "bookings" && (
             <table className="w-full text-left text-[13px] min-w-[760px]">
               <thead className="bg-[#FAF7F2] text-[#5B6474] border-b border-[#EFE4CC]">

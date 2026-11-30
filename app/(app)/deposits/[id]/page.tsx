@@ -257,11 +257,11 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
         </div>
 
         {/* 5-Step Progress Strip (matches 4.11) */}
-        <section className="bg-white rounded-2xl border border-[#EFE4CC] p-4 sm:p-5 overflow-x-auto">
-          <div className="flex items-center justify-between gap-3 min-w-[680px]">
+        <section className="bg-white rounded-2xl border border-[#EFE4CC] p-3.5 sm:p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center lg:justify-between gap-2.5 lg:gap-3">
             {steps.map((s, idx) => (
               <React.Fragment key={s.num}>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 ${
                       s.state === "done"
@@ -273,7 +273,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                   >
                     {s.state === "done" ? <Check className="w-4 h-4 stroke-[3]" /> : s.num}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[13px] font-bold text-[#0B2A5B] leading-tight">
                       {s.title}
                     </div>
@@ -282,7 +282,7 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                 </div>
                 {idx < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-[2px] min-w-[20px] ${
+                    className={`hidden lg:block flex-1 h-[2px] min-w-[20px] ${
                       s.state === "done" ? "bg-[#15803D]" : "bg-[#E5E7EB]"
                     }`}
                   />
@@ -417,7 +417,55 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                 </form>
               )}
 
-              <div className="overflow-x-auto">
+              {/* Mobile card layout for deductions */}
+              <div className="sm:hidden space-y-2.5">
+                {items.length === 0 ? (
+                  <div className="py-4 text-center text-[13px] text-[#5B6474]">
+                    Zero damage deductions — full deposit ready to refund.
+                  </div>
+                ) : (
+                  items.map((d) => (
+                    <div
+                      key={d.id}
+                      className="rounded-xl border border-[#EFE4CC] bg-[#FAF7F2] p-3 flex items-start justify-between gap-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-[13.5px] text-[#0B2A5B]">{d.item}</div>
+                        <div className="text-[12px] text-[#5B6474] mt-0.5">{d.location}</div>
+                        <div className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0B2A5B] mt-1">
+                          <Camera className="w-3.5 h-3.5 text-[#9A6F09]" />
+                          <span>
+                            {d.photosCount} {d.photosCount === 1 ? "photo" : "photos"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="notranslate font-bold text-[14px] text-[#0B2A5B]">
+                          ₹{d.amount.toLocaleString("en-IN")}
+                        </span>
+                        {!isRefunded && (
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveDeduction(d.id)}
+                            className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[#5B6474] hover:text-[#C62828] cursor-pointer"
+                            aria-label="Remove deduction"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3 py-2.5 flex items-center justify-between font-bold text-[13.5px]">
+                  <span className="text-[#0B2A5B]">Total deductions</span>
+                  <span className="notranslate text-[#C62828]">
+                    ₹{totalDeductions.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden sm:block overflow-x-auto" tabIndex={0} aria-label="Damage deductions table">
                 <table className="w-full text-left border-collapse min-w-[500px] text-[13.5px]">
                   <thead>
                     <tr className="border-b border-[#F1ECE1] text-[12px] text-[#5B6474]">

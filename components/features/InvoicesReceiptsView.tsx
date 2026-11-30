@@ -47,9 +47,9 @@ export default function InvoicesReceiptsView({
       const found = bookings.find(
         (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
       );
-      if (found) return found.receiptNo;
+      return found ? found.receiptNo : initialBookingId;
     }
-    return bookings[0]?.receiptNo || "1056";
+    return bookings[0]?.receiptNo || "";
   });
 
   const booking = useMemo(() => {
@@ -244,9 +244,10 @@ export default function InvoicesReceiptsView({
                   Booking
                 </label>
                 <select
+                  aria-label="Select booking for document"
                   value={selectedBookingNo}
                   onChange={(e) => setSelectedBookingNo(e.target.value)}
-                  style={{ minHeight: "42px" }}
+                  style={{ minHeight: "44px" }}
                   className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#0B2A5B]"
                 >
                   {bookings.map((b) => (

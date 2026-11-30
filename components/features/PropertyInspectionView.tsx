@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -55,10 +56,13 @@ export default function PropertyInspectionView({
   );
 
   const [selectedBookingNo, setSelectedBookingNo] = useState<string>(() => {
-    const match = activeBookings.find(
-      (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
-    );
-    return match?.receiptNo || activeBookings[0]?.receiptNo || initialBookingId || "";
+    if (initialBookingId) {
+      const match = activeBookings.find(
+        (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
+      );
+      return match?.receiptNo || initialBookingId;
+    }
+    return activeBookings[0]?.receiptNo || "";
   });
 
   useEffect(() => {
@@ -819,7 +823,7 @@ export default function PropertyInspectionView({
                             type="button"
                             onClick={() => handleDeletePhoto(ph.id)}
                             aria-label={`Remove ${ph.label}`}
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-[#C62828] cursor-pointer"
+                            className="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-[#C62828] cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -880,7 +884,7 @@ export default function PropertyInspectionView({
                             type="button"
                             onClick={() => handleDeletePhoto(ph.id)}
                             aria-label={`Remove ${ph.label}`}
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-[#C62828] cursor-pointer"
+                            className="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-[#C62828] cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -935,7 +939,7 @@ export default function PropertyInspectionView({
                       setMeterNotice(null);
                     }}
                     placeholder="e.g. 14250"
-                    className="w-full h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
+                    className="w-full h-11 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
                   />
                 </div>
                 <div>
@@ -952,7 +956,7 @@ export default function PropertyInspectionView({
                       setMeterNotice(null);
                     }}
                     placeholder="e.g. 14435"
-                    className="w-full h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
+                    className="w-full h-11 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
                   />
                 </div>
                 <div>
@@ -968,7 +972,7 @@ export default function PropertyInspectionView({
                       setElectricityRateInput(Math.max(0, Number(e.target.value || 0)));
                       setMeterNotice(null);
                     }}
-                    className="w-full h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
+                    className="w-full h-11 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"
                   />
                 </div>
               </div>
@@ -1002,7 +1006,7 @@ export default function PropertyInspectionView({
                 type="button"
                 disabled={savingMeter || meterInvalidOrder || (parsedOpening === null && parsedClosing === null)}
                 onClick={() => void handleSaveMeter()}
-                className="w-full h-9 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold cursor-pointer hover:bg-[#FEF5DD]/70 disabled:opacity-50"
+                className="w-full h-11 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold cursor-pointer hover:bg-[#FEF5DD]/70 disabled:opacity-50"
               >
                 {savingMeter ? "Saving Meter..." : "Save Meter Reading"}
               </button>
@@ -1096,7 +1100,7 @@ export default function PropertyInspectionView({
       </div>
 
       {/* Lightbox Modal for Full-Size Image Preview */}
-      {previewPhoto && (
+      {previewPhoto && typeof document !== "undefined" && createPortal(
         <div
           onClick={() => setPreviewPhoto(null)}
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
@@ -1117,7 +1121,8 @@ export default function PropertyInspectionView({
               <button
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
-                className="w-8 h-8 rounded-full bg-[#FAF5EB] text-[#0B2A5B] flex items-center justify-center cursor-pointer"
+                aria-label="Close photo preview"
+                className="w-9 h-9 rounded-full bg-[#FAF5EB] text-[#0B2A5B] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1130,7 +1135,8 @@ export default function PropertyInspectionView({
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </PageShell>
   );

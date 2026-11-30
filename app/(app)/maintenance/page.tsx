@@ -343,15 +343,7 @@ function MaintenanceContent() {
               return (
                 <div
                   key={t.id}
-                  role="button"
-                  tabIndex={0}
                   onClick={() => openTicketDetail(t)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      openTicketDetail(t);
-                    }
-                  }}
                   className="bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] p-4 space-y-2.5 shadow-2xs cursor-pointer transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -399,7 +391,16 @@ function MaintenanceContent() {
                     </span>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={t.priority} />
-                      <span className="text-[11.5px] font-semibold text-[#C9971C]">Details →</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openTicketDetail(t);
+                        }}
+                        className="text-[12px] font-bold text-[#8A6200] hover:underline cursor-pointer"
+                      >
+                        Details →
+                      </button>
                     </div>
                   </div>
 

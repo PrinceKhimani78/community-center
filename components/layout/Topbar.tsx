@@ -78,6 +78,12 @@ export default function Topbar({ title }: TopbarProps) {
   const displaySubtitle = matched?.subtitle || "Community Centre";
   const isDashboard = pathname === "/dashboard";
 
+  useEffect(() => {
+    if (typeof document !== "undefined" && displayTitle) {
+      document.title = `${displayTitle} · Haji Mohamed Yunus Valibhoy Community Centre`;
+    }
+  }, [displayTitle]);
+
   const userInitials =
     systemRole === "admin"
       ? "AD"
@@ -343,9 +349,9 @@ export default function Topbar({ title }: TopbarProps) {
               backgroundColor: "#0B2A5B",
               borderBottom: "2px solid #E2B544",
             }}
-            className="sticky top-0 z-20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-white shadow-sm"
+            className="sticky top-0 z-20 px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-1.5 sm:gap-2 text-white shadow-sm"
           >
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
               <Link
                 href="/dashboard"
                 aria-label="Back to Home"
@@ -353,7 +359,9 @@ export default function Topbar({ title }: TopbarProps) {
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
-              <span className="text-[14.5px] font-bold truncate">{displayTitle}</span>
+              <span className="text-[13px] sm:text-[14.5px] font-bold leading-tight line-clamp-2 break-words">
+                {displayTitle}
+              </span>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">

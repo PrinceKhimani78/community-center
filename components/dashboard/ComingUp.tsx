@@ -51,53 +51,76 @@ export default function ComingUp() {
 
       {/* Rows */}
       <div className="space-y-2.5">
-        {upcoming.map((booking, idx) => {
-          const dayNum = booking.dateISO.slice(8, 10);
-          return (
+        {upcoming.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#E2B544]/40 bg-[#FAF7F2] p-6 text-center">
+            <p className="text-[13.5px] font-semibold text-[#0B2A5B]">
+              No upcoming bookings scheduled from today onward.
+            </p>
+            <p className="text-[12px] text-[#475569] mt-1">
+              Create a new booking or open the calendar to view past events.
+            </p>
             <Link
-              key={booking.id}
-              href={`/bookings/${booking.receiptNo}`}
-              style={{
-                backgroundColor: "#FAF7F2",
-                border: "1px solid rgba(226, 181, 68, 0.22)",
-                borderRadius: "14px",
-                padding: "14px 16px",
-                animationDelay: `${idx * 45}ms`,
-              }}
-              className="interactive-row animate-fade-up flex items-center justify-between gap-4 cursor-pointer"
+              href="/bookings/new"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0B2A5B] px-4 py-2 text-[12.5px] font-bold text-white hover:bg-[#071D44] transition-colors min-h-[40px]"
             >
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                {/* Date Tile */}
-                <div
-                  style={{
-                    width: "46px",
-                    height: "50px",
-                    backgroundColor: "#FFFFFF",
-                    border: "1px solid rgba(226, 181, 68, 0.45)",
-                    borderRadius: "10px",
-                  }}
-                  className="flex flex-col items-center justify-between overflow-hidden shrink-0 shadow-2xs"
-                >
+              <span>New Booking</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : (
+          upcoming.map((booking, idx) => {
+            const dayNum = booking.dateISO.slice(8, 10);
+            const monthShort = (() => {
+              const parsed = new Date(`${booking.dateISO}T00:00:00`);
+              return Number.isNaN(parsed.getTime())
+                ? booking.dateISO.slice(5, 7)
+                : parsed.toLocaleString("en-US", { month: "short" }).toUpperCase();
+            })();
+            return (
+              <Link
+                key={booking.id}
+                href={`/bookings/${booking.receiptNo}`}
+                style={{
+                  backgroundColor: "#FAF7F2",
+                  border: "1px solid rgba(226, 181, 68, 0.22)",
+                  borderRadius: "14px",
+                  padding: "14px 16px",
+                  animationDelay: `${idx * 45}ms`,
+                }}
+                className="interactive-row animate-fade-up flex items-center justify-between gap-4 cursor-pointer"
+              >
+                <div className="flex items-center gap-4 min-w-0 flex-1">
+                  {/* Date Tile */}
                   <div
                     style={{
-                      width: "100%",
-                      backgroundColor: "#0B2A5B",
-                      color: "#E2B544",
-                      fontSize: "9.5px",
-                      fontWeight: 800,
-                      padding: "2px 0",
+                      width: "46px",
+                      height: "50px",
+                      backgroundColor: "#FFFFFF",
+                      border: "1px solid rgba(226, 181, 68, 0.45)",
+                      borderRadius: "10px",
                     }}
-                    className="text-center uppercase tracking-wider"
+                    className="flex flex-col items-center justify-between overflow-hidden shrink-0 shadow-2xs"
                   >
-                    OCT
+                    <div
+                      style={{
+                        width: "100%",
+                        backgroundColor: "#0B2A5B",
+                        color: "#E2B544",
+                        fontSize: "9.5px",
+                        fontWeight: 800,
+                        padding: "2px 0",
+                      }}
+                      className="text-center uppercase tracking-wider"
+                    >
+                      {monthShort}
+                    </div>
+                    <div
+                      style={{ color: "#0B2A5B", fontSize: "16px", fontWeight: 800 }}
+                      className="pb-1 leading-none"
+                    >
+                      {dayNum}
+                    </div>
                   </div>
-                  <div
-                    style={{ color: "#0B2A5B", fontSize: "16px", fontWeight: 800 }}
-                    className="pb-1 leading-none"
-                  >
-                    {dayNum}
-                  </div>
-                </div>
 
                 <div className="min-w-0">
                   <h3 style={{ color: "#0B2A5B", fontSize: "15px", fontWeight: 700 }} className="truncate">
@@ -114,8 +137,9 @@ export default function ComingUp() {
                 <ArrowRight className="w-4 h-4 text-[#C9971C] hidden sm:block" />
               </div>
             </Link>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

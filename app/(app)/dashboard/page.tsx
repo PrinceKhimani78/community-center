@@ -78,8 +78,12 @@ export default function DashboardPage() {
   );
 
   const userName = role === "admin" ? "Admin" : "Manager";
+  const todayISO = getTodayISO();
   const upcomingCount = bookings.filter(
-    (b) => b.status !== "Completed" && b.status !== "Cancelled"
+    (b) =>
+      b.status !== "Completed" &&
+      b.status !== "Cancelled" &&
+      (b.endDateISO || b.dateISO) >= todayISO
   ).length;
 
   const handleLogout = async () => {

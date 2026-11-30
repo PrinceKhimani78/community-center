@@ -361,7 +361,7 @@ export default function CustomersDirectoryView() {
           }}
           className="hidden xl:block overflow-hidden shadow-2xs"
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} aria-label="Customers directory table">
             <table className="w-full text-left border-collapse min-w-[780px]">
               <thead>
                 <tr className="border-b border-[#F1ECE1] bg-[#FAF7F2]/70 text-[12px] font-semibold text-[#5B6474]">

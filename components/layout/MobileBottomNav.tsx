@@ -51,7 +51,7 @@ export default function MobileBottomNav() {
               >
                 <Icon
                   className={`w-[18px] h-[18px] ${
-                    isActive ? "text-[#C9971C]" : "text-[#5B6474]"
+                    isActive ? "text-[#8A6200]" : "text-[#475569]"
                   }`}
                 />
                 <span className="truncate max-w-full px-0.5">{item.label}</span>

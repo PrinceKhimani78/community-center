@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -1201,7 +1202,7 @@ export default function NewBookingForm({
         </section>
       </div>
 
-      {showAdvanceErrorDialog && (
+      {showAdvanceErrorDialog && typeof document !== "undefined" && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -1263,7 +1264,8 @@ export default function NewBookingForm({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </form>
   );

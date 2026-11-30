@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   CheckSquare,
@@ -706,15 +707,7 @@ export default function AdminHub({
             const renderApprovalCard = (item: ApprovalItem) => (
               <div
                 key={item.id}
-                role="button"
-                tabIndex={0}
                 onClick={() => setSelectedApprovalId(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedApprovalId(item.id);
-                  }
-                }}
                 className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] transition-colors p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
               >
                 <div className="space-y-1">
@@ -1155,8 +1148,8 @@ export default function AdminHub({
                               <button
                                 type="button"
                                 onClick={() => decideUserApproval(u.id, "Approved")}
-                                style={{ minHeight: "38px" }}
-                                className="interactive-btn px-3 py-1.5 rounded-xl bg-[#15803D] text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                style={{ minHeight: "44px" }}
+                                className="interactive-btn px-3.5 py-2 rounded-xl bg-[#15803D] text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Approve</span>
@@ -1164,8 +1157,8 @@ export default function AdminHub({
                               <button
                                 type="button"
                                 onClick={() => decideUserApproval(u.id, "Rejected")}
-                                style={{ minHeight: "38px" }}
-                                className="interactive-btn px-3 py-1.5 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                style={{ minHeight: "44px" }}
+                                className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" />
                                 <span>Reject</span>
@@ -1175,8 +1168,8 @@ export default function AdminHub({
                           <button
                             type="button"
                             onClick={() => openEditUserModal(u)}
-                            style={{ minHeight: "38px" }}
-                            className="interactive-btn px-3.5 py-1.5 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F3E7CC]"
+                            style={{ minHeight: "44px" }}
+                            className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F3E7CC]"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                             <span>Edit</span>
@@ -1185,8 +1178,8 @@ export default function AdminHub({
                           <button
                             type="button"
                             onClick={() => toggleUserActive(u.id)}
-                            style={{ minHeight: "38px" }}
-                            className={`interactive-btn px-3.5 py-1.5 rounded-xl text-[12.5px] font-bold cursor-pointer ${u.active
+                            style={{ minHeight: "44px" }}
+                            className={`interactive-btn px-3.5 py-2 rounded-xl text-[12.5px] font-bold cursor-pointer ${u.active
                                 ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
                                 : "bg-[#FEE2E2] text-[#C62828] border border-[#FECACA]"
                               }`}
@@ -1203,8 +1196,8 @@ export default function AdminHub({
                                 : `Remove ${u.name}`
                             }
                             onClick={() => setPendingDeleteUser(u)}
-                            style={{ minHeight: "38px" }}
-                            className="interactive-btn px-3.5 py-1.5 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                            style={{ minHeight: "44px" }}
+                            className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Remove</span>
@@ -1482,7 +1475,7 @@ export default function AdminHub({
         </div>
 
         {/* Edit User & Password Dialog */}
-        {editingUser && (
+        {editingUser && typeof document !== "undefined" && createPortal(
           <div
             role="dialog"
             aria-modal="true"
@@ -1616,11 +1609,12 @@ export default function AdminHub({
                 </button>
               </div>
             </form>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Confirm Remove User Dialog */}
-        {pendingDeleteUser && (
+        {pendingDeleteUser && typeof document !== "undefined" && createPortal(
           <div
             role="dialog"
             aria-modal="true"
@@ -1668,7 +1662,8 @@ export default function AdminHub({
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </PageShell>
     );
