@@ -25,6 +25,8 @@ import {
   EyeOff,
   Pencil,
   KeyRound,
+  Search,
+  ExternalLink,
 } from "lucide-react";
 import {
   useDashboard,
@@ -489,6 +491,11 @@ export default function AdminHub({
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [reportCategory, setReportCategory] = useState<"Bookings" | "Money">("Bookings");
   const [settingsVersion, setSettingsVersion] = useState(0);
+  const [approvalTypeFilter, setApprovalTypeFilter] = useState<
+    "All" | "Bookings" | "Payments" | "Refunds" | "Maintenance" | "Users"
+  >("All");
+  const [auditModuleFilter, setAuditModuleFilter] = useState<string>("All");
+  const [auditSearch, setAuditSearch] = useState("");
   const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(null);
   const selectedApproval: ApprovalItem | null = useMemo(
     () => (selectedApprovalId ? approvals.find((a) => a.id === selectedApprovalId) || null : null),
@@ -672,100 +679,175 @@ export default function AdminHub({
             />
           )}
 
-          {activeTab === "approvals" && (
-            <div className="space-y-3">
-              {approvals.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[13.5px] text-[#5B6474]">
-                  No approval requests yet.
-                </div>
-              ) : (
-                approvals.map((item) => (
-                  <div
-                    key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedApprovalId(item.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedApprovalId(item.id);
-                      }
-                    }}
-                    className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] transition-colors p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
-                          {item.type}
-                        </span>
-                        <h3 className="font-bold text-[#0B2A5B] text-[15.5px]">{item.title}</h3>
-                        <StatusBadge status={item.status} />
-                      </div>
-                      <p className="text-[13px] text-[#5B6474]">{item.detail}</p>
-                      <p className="text-[13px] font-bold text-[#0B2A5B]">
-                        Amount: {item.amountLabel} · Requested by {item.requester}
-                        <span className="ml-2 text-[12px] font-semibold text-[#C9971C] underline-offset-2 hover:underline">
-                          View details →
-                        </span>
-                      </p>
-                    </div>
+          {activeTab === "approvals" && (() => {
+            const matchesApprovalFilter = (item: ApprovalItem) => {
+              if (approvalTypeFilter === "All") return true;
+              if (approvalTypeFilter === "Bookings") {
+                return ["Booking", "Free Hall Use", "Booking Cancellation"].includes(item.type);
+              }
+              if (approvalTypeFilter === "Payments") {
+                return ["Record Payment", "Expense"].includes(item.type);
+              }
+              if (approvalTypeFilter === "Refunds") {
+                return item.type === "Deposit Refund";
+              }
+              if (approvalTypeFilter === "Maintenance") {
+                return ["Repair Cost", "Hall Block"].includes(item.type);
+              }
+              return ["User Access", "Password Reset", "Customer Edit", "Attendance Override"].includes(
+                item.type
+              );
+            };
 
-                    <div
-                      className="flex items-center gap-2.5 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+            const filteredApprovals = approvals.filter(matchesApprovalFilter);
+            const pendingList = filteredApprovals.filter((a) => a.status === "Pending");
+            const decidedList = filteredApprovals.filter((a) => a.status !== "Pending");
+
+            const renderApprovalCard = (item: ApprovalItem) => (
+              <div
+                key={item.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedApprovalId(item.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedApprovalId(item.id);
+                  }
+                }}
+                className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] transition-colors p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
+                      {item.type}
+                    </span>
+                    <h3 className="font-bold text-[#0B2A5B] text-[15.5px]">{item.title}</h3>
+                    <StatusBadge status={item.status} />
+                  </div>
+                  <p className="text-[13px] text-[#5B6474]">{item.detail}</p>
+                  <p className="text-[13px] font-bold text-[#0B2A5B]">
+                    Amount: {item.amountLabel} · Requested by {item.requester}
+                    <span className="ml-2 text-[12px] font-semibold text-[#C9971C] underline-offset-2 hover:underline">
+                      View details →
+                    </span>
+                  </p>
+                  {item.adminNote && (
+                    <p className="text-[12px] text-[#1D4ED8] font-medium">
+                      Admin Note: {item.adminNote}
+                    </p>
+                  )}
+                </div>
+
+                <div
+                  className="flex items-center gap-2.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedApprovalId(item.id)}
+                    style={{ minHeight: "42px" }}
+                    className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#E2B544]"
+                  >
+                    <Eye className="w-4 h-4 text-[#C9971C]" />
+                    <span>Details</span>
+                  </button>
+
+                  {item.status === "Pending" && (
+                    <>
                       <button
                         type="button"
-                        onClick={() => setSelectedApprovalId(item.id)}
+                        onClick={() => decideApproval(item.id, "Approved")}
                         style={{ minHeight: "42px" }}
-                        className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#E2B544]"
+                        className="interactive-btn px-4 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Eye className="w-4 h-4 text-[#C9971C]" />
-                        <span>Details</span>
+                        <Check className="w-4 h-4" />
+                        <span>Approve</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => decideApproval(item.id, "Rejected")}
+                        style={{ minHeight: "42px" }}
+                        className="interactive-btn px-4 py-2 rounded-xl bg-white border border-red-300 text-[#C62828] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                        <span>Reject</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
 
-                      {item.status === "Pending" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => decideApproval(item.id, "Approved")}
-                            style={{ minHeight: "42px" }}
-                            className="interactive-btn px-4 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Check className="w-4 h-4" />
-                            <span>Approve</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => decideApproval(item.id, "Rejected")}
-                            style={{ minHeight: "42px" }}
-                            className="interactive-btn px-4 py-2 rounded-xl bg-white border border-red-300 text-[#C62828] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                            <span>Reject</span>
-                          </button>
-                        </>
-                      )}
+            return (
+              <div className="space-y-5">
+                {/* Approval Type Filter Tabs */}
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["All", "All"],
+                      ["Bookings", "Bookings"],
+                      ["Payments", "Payments & Expenses"],
+                      ["Refunds", "Deposit Refunds"],
+                      ["Maintenance", "Maintenance"],
+                      ["Users", "Users & Access"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setApprovalTypeFilter(key)}
+                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold border cursor-pointer transition-colors ${
+                        approvalTypeFilter === key
+                          ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                          : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Pending Requests */}
+                <div className="space-y-3">
+                  <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#0B2A5B]">
+                    Pending Requests ({pendingList.length})
+                  </h2>
+                  {pendingList.length === 0 ? (
+                    <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13.5px] text-[#5B6474]">
+                      No pending approval requests in this category.
                     </div>
-                  </div>
-                ))
-              )}
+                  ) : (
+                    pendingList.map(renderApprovalCard)
+                  )}
+                </div>
 
-              <ApprovalDetailModal
-                item={selectedApproval}
-                onClose={() => setSelectedApprovalId(null)}
-                onDecide={decideApproval}
-                bookings={bookings}
-                payments={payments}
-                expenses={expenses}
-                refunds={refunds}
-                tickets={tickets}
-                applicants={applicants}
-                users={users}
-                staffAttendanceLogs={staffAttendanceLogs}
-              />
-            </div>
-          )}
+                {/* Recent Decisions */}
+                {decidedList.length > 0 && (
+                  <div className="space-y-3 pt-2">
+                    <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#5B6474]">
+                      Recent Decisions ({decidedList.length})
+                    </h2>
+                    {decidedList.map(renderApprovalCard)}
+                  </div>
+                )}
+
+                <ApprovalDetailModal
+                  item={selectedApproval}
+                  onClose={() => setSelectedApprovalId(null)}
+                  onDecide={decideApproval}
+                  bookings={bookings}
+                  payments={payments}
+                  expenses={expenses}
+                  refunds={refunds}
+                  tickets={tickets}
+                  applicants={applicants}
+                  users={users}
+                  staffAttendanceLogs={staffAttendanceLogs}
+                />
+              </div>
+            );
+          })()}
 
           {activeTab === "reports" && (
             <div className="space-y-5">
@@ -1230,25 +1312,145 @@ export default function AdminHub({
             </div>
           )}
 
-          {activeTab === "audit" && (
-            <div className="space-y-2.5">
-              {auditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="font-bold text-[#0B2A5B] text-[14.5px]">{log.action}</div>
-                    <div className="text-[13px] text-[#5B6474]">{log.detail}</div>
+          {activeTab === "audit" && (() => {
+            const q = auditSearch.trim().toLowerCase();
+            const filteredLogs = auditLogs.filter((log) => {
+              if (auditModuleFilter !== "All" && log.module !== auditModuleFilter) return false;
+              if (!q) return true;
+              return (
+                log.action.toLowerCase().includes(q) ||
+                log.detail.toLowerCase().includes(q) ||
+                log.userLabel.toLowerCase().includes(q)
+              );
+            });
+
+            const exportAuditCsv = () => {
+              const rows = [
+                ["Time", "User", "Module", "Action", "Detail"],
+                ...filteredLogs.map((l) => [l.timeLabel, l.userLabel, l.module, l.action, l.detail]),
+              ];
+              const csv = rows
+                .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+                .join("\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "community-centre-audit-logs.csv";
+              link.click();
+              URL.revokeObjectURL(url);
+            };
+
+            const resolveRecordHref = (log: (typeof auditLogs)[number]): string | null => {
+              const combined = `${log.action} ${log.detail}`;
+              const bkMatch = combined.match(/#(\d{3,6})/);
+              if (bkMatch) return `/bookings/${bkMatch[1]}`;
+              if (/MC-\d{4}-\d+/i.test(combined) || log.module === "Maintenance") return "/maintenance";
+              if (log.module === "Approval") return "/approvals";
+              if (log.module === "User") return "/users";
+              if (log.module === "Attendance") return "/attendance";
+              if (log.module === "Settings") return "/settings";
+              return null;
+            };
+
+            return (
+              <div className="space-y-3.5">
+                <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative flex-1 min-w-[220px]">
+                    <Search className="w-4 h-4 text-[#5B6474] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={auditSearch}
+                      onChange={(e) => setAuditSearch(e.target.value)}
+                      placeholder="Search activity, user, or booking #..."
+                      className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13px]"
+                    />
                   </div>
-                  <div className="text-right text-[12px] text-[#78716C]">
-                    <div className="font-semibold text-[#0B2A5B]">{log.userLabel}</div>
-                    <div>{log.timeLabel}</div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={exportAuditCsv}
+                    className="h-9 px-3.5 rounded-xl bg-[#0B2A5B] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#E2B544]" />
+                    <span>Export CSV</span>
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      "All",
+                      "Booking",
+                      "Payment",
+                      "Maintenance",
+                      "Approval",
+                      "User",
+                      "Attendance",
+                      "Settings",
+                    ] as const
+                  ).map((mod) => (
+                    <button
+                      key={mod}
+                      type="button"
+                      onClick={() => setAuditModuleFilter(mod)}
+                      className={`px-3 py-1 rounded-full text-[12px] font-bold border cursor-pointer ${
+                        auditModuleFilter === mod
+                          ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                          : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                      }`}
+                    >
+                      {mod}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5">
+                  {filteredLogs.length === 0 ? (
+                    <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13px] text-[#5B6474]">
+                      No activity logs match this filter.
+                    </div>
+                  ) : (
+                    filteredLogs.map((log) => {
+                      const href = resolveRecordHref(log);
+                      return (
+                        <div
+                          key={log.id}
+                          className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
+                                {log.module}
+                              </span>
+                              <span className="font-bold text-[#0B2A5B] text-[14px]">
+                                {log.action}
+                              </span>
+                            </div>
+                            <div className="text-[13px] text-[#5B6474]">{log.detail}</div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            {href && (
+                              <Link
+                                href={href}
+                                className="text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
+                              >
+                                <span>Open</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </Link>
+                            )}
+                            <div className="text-right text-[12px] text-[#78716C]">
+                              <div className="font-semibold text-[#0B2A5B]">{log.userLabel}</div>
+                              <div>{log.timeLabel}</div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Edit User & Password Dialog */}

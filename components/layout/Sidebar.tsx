@@ -21,6 +21,7 @@ import {
   HelpCircle,
   LogOut,
   ChevronRight,
+  Search,
 } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 
@@ -29,19 +30,21 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   badge?: "actionCount" | "pendingApprovals" | "fixedYellow";
+  permissionModule?: string;
 }
 
 const MAIN_NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permissionModule: "Dashboard" },
+  { label: "Search", href: "/search", icon: Search },
   { label: "Notifications", href: "/notifications", icon: Bell, badge: "actionCount" },
-  { label: "Bookings", href: "/bookings", icon: CalendarDays },
-  { label: "Calendar", href: "/calendar", icon: Calendar },
-  { label: "Payments", href: "/payments", icon: CreditCard },
-  { label: "Deposit Refunds", href: "/deposits/1045", icon: RotateCcw },
-  { label: "Invoices & Receipts", href: "/invoices/1048", icon: Receipt },
-  { label: "Maintenance", href: "/maintenance", icon: Wrench },
-  { label: "Inspections", href: "/inspections", icon: ClipboardCheck },
-  { label: "Attendance", href: "/attendance", icon: UserCheck },
+  { label: "Bookings", href: "/bookings", icon: CalendarDays, permissionModule: "Bookings" },
+  { label: "Calendar", href: "/calendar", icon: Calendar, permissionModule: "Calendar" },
+  { label: "Payments", href: "/payments", icon: CreditCard, permissionModule: "Payments" },
+  { label: "Deposit Refunds", href: "/deposits/1045", icon: RotateCcw, permissionModule: "Deposit Refunds" },
+  { label: "Invoices & Receipts", href: "/invoices/1048", icon: Receipt, permissionModule: "Payments" },
+  { label: "Maintenance", href: "/maintenance", icon: Wrench, permissionModule: "Maintenance" },
+  { label: "Inspections", href: "/inspections", icon: ClipboardCheck, permissionModule: "Inspections" },
+  { label: "Attendance", href: "/attendance", icon: UserCheck, permissionModule: "Attendance" },
 ];
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
@@ -54,7 +57,10 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { role, actionCount, unreadAlertCount, approvals } = useDashboard();
+  const { role, hasPermission, actionCount, unreadAlertCount, approvals } = useDashboard();
+  const visibleMainItems = MAIN_NAV_ITEMS.filter(
+    (item) => !item.permissionModule || hasPermission(item.permissionModule, "canView")
+  );
   const notifBadgeCount = role === "admin" ? unreadAlertCount : actionCount;
   const pendingApprovalCount = approvals.filter((a) => a.status === "Pending").length;
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
@@ -71,9 +77,10 @@ export default function Sidebar() {
   };
 
   const renderNavList = (items: NavItem[]) => {
+    const filtered = items === MAIN_NAV_ITEMS ? visibleMainItems : items;
     return (
       <ul className="space-y-1">
-        {items.map((item) => {
+        {filtered.map((item) => {
           const Icon = item.icon;
           const basePrefix = `/${item.href.split("/").filter(Boolean)[0] || ""}`;
           const isActive =

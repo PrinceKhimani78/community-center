@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Calendar, Bell, ArrowLeft } from "lucide-react";
+import { Calendar, Bell, ArrowLeft, Search, X } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import GlobalSearchPanel from "@/components/features/GlobalSearchView";
 
 interface TopbarProps {
   title?: string;
@@ -36,6 +37,7 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string; subtitle: string }> =
   { prefix: "/analytics", title: "Analytics", subtitle: "Monthly hall summary" },
   { prefix: "/users", title: "Users & Roles", subtitle: "Staff accounts & access" },
   { prefix: "/audit-logs", title: "Activity Log", subtitle: "Who changed what" },
+  { prefix: "/search", title: "Global Search", subtitle: "Search bookings, customers & tickets" },
   { prefix: "/help", title: "Help & Guide", subtitle: "Simple step-by-step guide" },
 ];
 
@@ -52,18 +54,52 @@ function getClientTodayLabel(): string {
 
 export default function Topbar({ title }: TopbarProps) {
   const pathname = usePathname();
-  const { role, actionCount, unreadAlertCount } = useDashboard();
+  const { role, systemRole, actionCount, unreadAlertCount } = useDashboard();
+  const [searchOpen, setSearchOpen] = useState(false);
   const bellCount = role === "admin" ? unreadAlertCount : actionCount;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const matched = ROUTE_TITLES.find((r) => pathname.startsWith(r.prefix));
   const displayTitle = title || matched?.title || "Dashboard";
   const displaySubtitle = matched?.subtitle || "Community Centre";
   const isDashboard = pathname === "/dashboard";
 
-  const isManager = role === "manager";
-  const userInitials = isManager ? "MG" : "AD";
-  const userName = isManager ? "Manager" : "Admin";
-  const userRoleTitle = isManager ? "Centre Manager" : "Trustee / Admin";
+  const userInitials =
+    systemRole === "admin"
+      ? "AD"
+      : systemRole === "accountant"
+        ? "AC"
+        : systemRole === "staff"
+          ? "ST"
+          : "MG";
+  const userName =
+    systemRole === "admin"
+      ? "Admin"
+      : systemRole === "accountant"
+        ? "Accountant"
+        : systemRole === "staff"
+          ? "Staff"
+          : "Manager";
+  const userRoleTitle =
+    systemRole === "admin"
+      ? "Trustee / Admin"
+      : systemRole === "accountant"
+        ? "Accounts"
+        : systemRole === "staff"
+          ? "Caretaker / Staff"
+          : "Centre Manager";
 
   const currentDateLabel = React.useSyncExternalStore(
     emptySubscribe,
@@ -106,6 +142,29 @@ export default function Topbar({ title }: TopbarProps) {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            style={{
+              height: "36px",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid rgba(226, 181, 68, 0.35)",
+              borderRadius: "9px",
+              padding: "0 11px",
+              color: "#5B6474",
+              fontSize: "12.5px",
+              fontWeight: 600,
+            }}
+            className="interactive-btn flex items-center gap-2 hover:border-[#E2B544] hover:text-[#0B2A5B] cursor-pointer shadow-2xs"
+            aria-label="Global Search (Ctrl+K)"
+          >
+            <Search className="w-3.5 h-3.5 text-[#C9971C]" />
+            <span>Search...</span>
+            <kbd className="notranslate hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-[#FAF5EB] border border-[#EFE4CC] rounded text-[#0B2A5B]">
+              ⌘K
+            </kbd>
+          </button>
+
           <LanguageSwitcher variant="light" />
 
           <div
@@ -298,6 +357,15 @@ export default function Topbar({ title }: TopbarProps) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 cursor-pointer"
+                aria-label="Global Search"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+
               <LanguageSwitcher variant="dark" compact />
 
               <Link
@@ -316,6 +384,53 @@ export default function Topbar({ title }: TopbarProps) {
           </header>
         )}
       </div>
+
+      {/* Global Search Ctrl+K Modal */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-start justify-center p-4 pt-[10vh] no-print"
+          onClick={() => setSearchOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Global Search"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-[#EFE4CC] shadow-2xl w-full max-w-2xl max-h-[78vh] flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-3.5 bg-[#FAF7F2] border-b border-[#EFE4CC] flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#0B2A5B] font-extrabold text-[15px]">
+                <Search className="w-4 h-4 text-[#C9971C]" />
+                <span>Global Search</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/search"
+                  onClick={() => setSearchOpen(false)}
+                  className="text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C]"
+                >
+                  Open full page →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Close search"
+                  className="w-8 h-8 rounded-full bg-white border border-[#EFE4CC] text-[#0B2A5B] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-5 overflow-y-auto">
+              <GlobalSearchPanel
+                compact
+                autoFocus
+                onNavigate={() => setSearchOpen(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

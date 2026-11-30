@@ -20,19 +20,26 @@ export default async function AppLayout({
   }
 
   let role: "manager" | "admin" = "manager";
+  let systemRole: "admin" | "manager" | "accountant" | "staff" = "manager";
   let userId = "manager";
 
   try {
     const parsed = JSON.parse(sessionCookie.value);
-    role = parsed.role === "admin" ? "admin" : "manager";
-    userId = parsed.userId || role;
+    const rawRole = String(parsed.role || "manager").toLowerCase();
+    systemRole =
+      rawRole === "admin" || rawRole === "accountant" || rawRole === "staff"
+        ? rawRole
+        : "manager";
+    role = systemRole === "admin" ? "admin" : "manager";
+    userId = parsed.userId || systemRole;
   } catch {
     role = sessionCookie.value === "admin" ? "admin" : "manager";
+    systemRole = role;
     userId = role;
   }
 
   return (
-    <DashboardProvider initialRole={role} initialUserId={userId}>
+    <DashboardProvider initialRole={role} initialSystemRole={systemRole} initialUserId={userId}>
       <div
         style={{ backgroundColor: "#FAF5EB" }}
         className="min-h-screen flex font-sans text-ink antialiased"

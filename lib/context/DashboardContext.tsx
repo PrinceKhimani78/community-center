@@ -112,6 +112,11 @@ export interface SystemSettingsState {
 
 interface DashboardContextType {
   role: "manager" | "admin";
+  systemRole: "admin" | "manager" | "accountant" | "staff";
+  hasPermission: (
+    moduleName: string,
+    action?: "canView" | "canCreate" | "canEdit" | "canApprove"
+  ) => boolean;
   userId: string;
   isHydrated: boolean;
   writeError: string | null;
@@ -237,6 +242,7 @@ const DashboardContext = createContext<DashboardContextType | undefined>(undefin
 interface DashboardProviderProps {
   children: ReactNode;
   initialRole?: "manager" | "admin";
+  initialSystemRole?: "admin" | "manager" | "accountant" | "staff";
   initialUserId?: string;
 }
 
@@ -374,9 +380,13 @@ const rolePermissionsStore = createLocalStore<RolePermissionItem[]>(
 export function DashboardProvider({
   children,
   initialRole = "manager",
+  initialSystemRole,
   initialUserId = "manager",
 }: DashboardProviderProps) {
   const [role] = useState<"manager" | "admin">(initialRole);
+  const [systemRole] = useState<"admin" | "manager" | "accountant" | "staff">(
+    initialSystemRole || initialRole
+  );
   const [userId] = useState<string>(initialUserId);
   const [isHydrated, setIsHydrated] = useState(false);
   const [writeError, setWriteError] = useState<string | null>(null);
@@ -420,6 +430,27 @@ export function DashboardProvider({
     rolePermissionsStore.subscribe,
     rolePermissionsStore.getSnapshot,
     rolePermissionsStore.getServerSnapshot
+  );
+
+  const hasPermission = useCallback(
+    (
+      moduleName: string,
+      action: "canView" | "canCreate" | "canEdit" | "canApprove" = "canView"
+    ): boolean => {
+      if (systemRole === "admin") return true;
+      const roleTitle =
+        systemRole === "accountant"
+          ? "Accountant"
+          : systemRole === "staff"
+            ? "Staff"
+            : "Manager";
+      const match = rolePermissions.find(
+        (p) => p.role === roleTitle && p.module === moduleName
+      );
+      if (!match) return systemRole === "manager";
+      return Boolean(match[action]);
+    },
+    [systemRole, rolePermissions]
   );
   const systemSettings = useSyncExternalStore(
     settingsStore.subscribe,
@@ -1961,6 +1992,8 @@ export function DashboardProvider({
     <DashboardContext.Provider
       value={{
         role,
+        systemRole,
+        hasPermission,
         userId,
         isHydrated,
         writeError,
