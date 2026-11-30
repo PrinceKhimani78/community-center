@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Calendar, Download, FileText, Info, MapPin, Phone, Printer, ShieldCheck, User } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
@@ -108,8 +108,74 @@ export default function InvoicesReceiptsView({
   const centreLocation = systemSettings.centreLocation || "Dhari, Gujarat, India";
   const centrePhone = systemSettings.centrePhone?.trim();
 
+  const invoiceRef = useRef<HTMLDivElement>(null);
+
   const handlePrintOrPdf = () => {
-    window.print();
+    const node = invoiceRef.current;
+    if (!node) {
+      window.print();
+      return;
+    }
+
+    // Print via an isolated hidden iframe so browser extension overlays (e.g. Apollo) never appear on the PDF
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc) {
+      document.body.removeChild(iframe);
+      window.print();
+      return;
+    }
+
+    const headStyles = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"], style')
+    )
+      .map((el) => el.outerHTML)
+      .join("\n");
+
+    doc.open();
+    doc.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <base href="${window.location.origin}/" />
+    <title>${activeDocMeta.prefix}${booking.receiptNo.padStart(4, "0")}</title>
+    ${headStyles}
+    <style>
+      @page { size: A4 portrait; margin: 5mm 7mm; }
+      html, body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    </style>
+  </head>
+  <body>
+    ${node.outerHTML}
+  </body>
+</html>`);
+    doc.close();
+
+    let printed = false;
+    const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1000);
+      }
+    };
+
+    iframe.onload = () => setTimeout(triggerPrint, 250);
+    setTimeout(triggerPrint, 900);
   };
 
   return (
@@ -198,6 +264,8 @@ export default function InvoicesReceiptsView({
           {/* RIGHT 8 COLS — A4 PRINTABLE DOCUMENT PREVIEW */}
           <div className="lg:col-span-8">
             <div
+              id="printable-invoice"
+              ref={invoiceRef}
               className="bg-white rounded-[18px] border border-[#DCE4EE] shadow-md overflow-hidden print:shadow-none print:border print:border-[#CBD5E1] print:rounded-xl"
               style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
             >
