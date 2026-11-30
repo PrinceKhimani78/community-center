@@ -304,147 +304,62 @@ export default async function LoginPage() {
       </div>
 
       {/* =========================================================================
-          MOBILE / TABLET LAYOUT (< 1024px): Top Navy Banner + Wave + Card
+          MOBILE / TABLET LAYOUT (< 1024px): Single-Screen No-Scroll Fit
           ========================================================================= */}
       <div
-        style={{ backgroundColor: "#FAF5EB" }}
-        className="lg:hidden flex flex-col min-h-screen w-full"
+        style={{
+          backgroundColor: "#FAF5EB",
+          backgroundImage:
+            "radial-gradient(ellipse at top, #FAF5EB 0%, #F5EDE0 100%)",
+        }}
+        className="lg:hidden h-dvh max-h-dvh w-full overflow-hidden flex flex-col justify-between px-3.5 py-2.5 sm:py-4 select-none"
       >
-        {/* Top Navy Section with Branding and Curved Golden Wave */}
-        <div
-          style={{
-            backgroundColor: "#0B2A5B",
-            backgroundImage: "radial-gradient(ellipse at top, #123B7C 0%, #0B2A5B 60%, #041533 100%)",
-          }}
-          className="relative w-full pt-4 pb-20 px-4 text-center overflow-hidden"
-        >
-          <div className="relative z-20 flex justify-end mb-3">
-            <LanguageSwitcher variant="dark" compact />
+        {/* Top Header: Language Switcher + Compact Branding */}
+        <header className="w-full shrink-0">
+          <div className="flex justify-end">
+            <LanguageSwitcher variant="light" compact />
           </div>
-          {/* Bottom Curved Golden Wave to Cream */}
-          <div className="absolute -bottom-[1px] left-0 w-full overflow-hidden leading-none z-0">
-            <svg
-              viewBox="0 0 1440 120"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="relative block w-full h-[54px] sm:h-[70px]"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id="mobileGoldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#C9971C" />
-                  <stop offset="35%" stopColor="#F7E6A9" />
-                  <stop offset="70%" stopColor="#E2B544" />
-                  <stop offset="100%" stopColor="#C9971C" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0,45 Q720,115 1440,45 L1440,120 L0,120 Z"
-                fill="#FAF5EB"
-              />
-              <path
-                d="M0,45 Q720,115 1440,45"
-                stroke="url(#mobileGoldRibbon)"
-                strokeWidth="5"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-          </div>
-
-          {/* Content inside top banner */}
-          <div className="relative z-10 flex flex-col items-center">
-            {/* Logo */}
-            <div className="relative shrink-0">
-              <Image
-                src="/logo.png"
-                alt="Haji Mohamed Yunus Valibhoy Community Centre logo"
-                width={150}
-                height={150}
-                unoptimized
-                priority
-                className="rounded-full object-contain select-none"
-                style={{ filter: "drop-shadow(0 10px 24px rgba(0,0,0,0.35))" }}
-              />
+          <div className="flex items-center justify-center gap-2.5 mt-0.5 sm:mt-1.5">
+            <img
+              src="/logo.png"
+              alt="Haji Mohamed Yunus Valibhoy Community Centre logo"
+              width={52}
+              height={52}
+              className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-md w-11 h-11 sm:w-13 sm:h-13"
+            />
+            <div className="text-left">
+              <h1
+                translate="no"
+                className="notranslate text-[13.5px] sm:text-[15px] font-extrabold text-[#0B2A5B] leading-tight"
+                style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
+              >
+                Haji Mohamed Yunus Valibhoy
+                <span className="block text-[12px] sm:text-[13.5px] font-bold text-[#8A6510]">
+                  Community Centre
+                </span>
+              </h1>
+              <p
+                lang="gu"
+                className="notranslate text-[10.5px] sm:text-[11.5px] font-bold text-[#15803D] mt-0.5"
+                style={{ fontFamily: "var(--font-gujarati), 'Noto Sans Gujarati', sans-serif" }}
+              >
+                હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
+              </p>
             </div>
-
-            {/* Title */}
-            <h1
-              translate="no"
-              className="notranslate"
-              style={{
-                color: "#FFFFFF",
-                fontSize: "22px",
-                fontWeight: 800,
-                lineHeight: 1.25,
-                marginTop: "16px",
-                fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
-              }}
-            >
-              <span>Haji Mohamed Yunus Valibhoy</span>
-              <br />
-              <span>Community Centre</span>
-            </h1>
-
-            {/* Diamond Divider */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "180px",
-                margin: "12px 0",
-              }}
-              aria-hidden="true"
-            >
-              <div style={{ flex: 1, height: "1px", backgroundColor: "#E2B544" }} />
-              <div
-                style={{
-                  width: "7px",
-                  height: "7px",
-                  backgroundColor: "#E2B544",
-                  transform: "rotate(45deg)",
-                  margin: "0 8px",
-                  flexShrink: 0,
-                }}
-              />
-              <div style={{ flex: 1, height: "1px", backgroundColor: "#E2B544" }} />
-            </div>
-
-            {/* Gujarati Title */}
-            <h2
-              lang="gu"
-              style={{
-                color: "#F5C444",
-                fontSize: "18px",
-                fontWeight: 700,
-                lineHeight: 1.3,
-                fontFamily: "var(--font-gujarati), 'Noto Sans Gujarati', sans-serif",
-              }}
-              className="notranslate"
-            >
-              <span>હાજી મોહમ્મદ યુનુસ વલીભોય</span>
-              <br />
-              <span>કોમ્યુનિટી સેન્ટર</span>
-            </h2>
-
-            {/* Motto */}
-            <p
-              style={{
-                color: "rgba(255, 255, 255, 0.85)",
-                fontSize: "12px",
-                marginTop: "8px",
-              }}
-            >
-              Serving Humanity · Dhari, Gujarat, India
-            </p>
           </div>
-        </div>
+        </header>
 
-        {/* Card Section on Mobile */}
-        <div className="relative -mt-10 px-4 pb-12 flex items-center justify-center z-10">
+        {/* Center: Floating Login Form Card */}
+        <main className="w-full max-w-[420px] mx-auto shrink my-auto">
           <LoginForm />
-        </div>
+        </main>
+
+        {/* Footer: Compact Motto */}
+        <footer className="w-full text-center shrink-0">
+          <p className="text-[10.5px] text-[#5B6B84] font-medium">
+            Serving Humanity · Dhari, Gujarat, India
+          </p>
+        </footer>
       </div>
     </div>
   );

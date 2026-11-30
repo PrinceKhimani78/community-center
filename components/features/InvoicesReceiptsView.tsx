@@ -99,10 +99,9 @@ export default function InvoicesReceiptsView({
   }
 
   const days = countBookingDays(booking.dateISO, booking.endDateISO);
-  const totalBilled = booking.isFreeUse ? 0 : booking.rent + booking.deposit;
-  const balanceDue = getBookingBalance(booking);
+  const elecRate = booking.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 15;
 
-  // Electricity & damage deductions (if recorded)
+  // Electricity charges (billed in recoverable amount at closure, NOT deducted from deposit)
   const hasMeter =
     booking.meterOpeningUnit !== undefined &&
     booking.meterClosingUnit !== undefined &&
@@ -110,22 +109,21 @@ export default function InvoicesReceiptsView({
   const meterUnitsDiff = hasMeter
     ? Math.max(0, Number(booking.meterClosingUnit) - Number(booking.meterOpeningUnit))
     : 0;
-  const elecRate = booking.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 12;
-  const elecItemFromRefund = relatedRefund?.deductionItems?.find((d) =>
-    d.item.toLowerCase().includes("electricity")
-  );
-  const electricityCharge = elecItemFromRefund
-    ? Number(elecItemFromRefund.amount || 0)
-    : hasMeter
-      ? Math.round(meterUnitsDiff * elecRate)
-      : 0;
+  const electricityCharge = hasMeter ? Math.round(meterUnitsDiff * elecRate) : 0;
+
+  // Damage & other physical deductions against security deposit
   const otherDeductionItems = (relatedRefund?.deductionItems || []).filter(
     (d) => !d.item.toLowerCase().includes("electricity")
   );
   const otherDeductionsTotal =
     otherDeductionItems.length > 0
       ? otherDeductionItems.reduce((s, d) => s + Number(d.amount || 0), 0)
-      : Math.max(0, (relatedRefund?.deductionAmount || 0) - electricityCharge);
+      : Math.max(0, relatedRefund?.deductionAmount || 0);
+
+  const totalBilled = booking.isFreeUse
+    ? 0
+    : booking.rent + booking.deposit + electricityCharge;
+  const balanceDue = Math.max(0, totalBilled - booking.paid);
 
   const centreName = systemSettings.centreName || "Haji Mohamed Yunus Valibhoy Community Centre";
   const centreLocation = systemSettings.centreLocation || "Dhari, Gujarat, India";
@@ -172,9 +170,12 @@ export default function InvoicesReceiptsView({
     <title>${activeDocMeta.prefix}${booking.receiptNo.padStart(4, "0")}</title>
     ${headStyles}
     <style>
-      @page { size: A4 portrait; margin: 5mm 7mm; }
+      @page { size: A4 portrait; margin: 3.5mm 5mm; }
       html, body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      @media print {
+        #printable-invoice { border: none !important; border-radius: 0 !important; }
+      }
     </style>
   </head>
   <body class="${document.body.className}" style="background:#FFFFFF !important;">
@@ -197,8 +198,32 @@ export default function InvoicesReceiptsView({
       }
     };
 
-    iframe.onload = () => setTimeout(triggerPrint, 250);
-    setTimeout(triggerPrint, 900);
+    const runWhenReady = () => {
+      const imgs = Array.from(doc.images);
+      if (imgs.length === 0) {
+        setTimeout(triggerPrint, 150);
+        return;
+      }
+      let loaded = 0;
+      const done = () => {
+        loaded++;
+        if (loaded >= imgs.length) {
+          setTimeout(triggerPrint, 150);
+        }
+      };
+      imgs.forEach((img) => {
+        if (img.complete && img.naturalWidth !== 0) {
+          done();
+        } else {
+          img.onload = done;
+          img.onerror = done;
+        }
+      });
+      setTimeout(triggerPrint, 1200);
+    };
+
+    iframe.onload = () => setTimeout(runWhenReady, 100);
+    setTimeout(runWhenReady, 600);
   };
 
   return (
@@ -297,12 +322,14 @@ export default function InvoicesReceiptsView({
               <div className="relative bg-gradient-to-r from-[#F8FAFD] via-white to-[#EEF4FB] px-6 sm:px-9 pt-6 pb-8 print:px-6 print:pt-3 print:pb-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
                   <div className="flex items-center gap-3.5">
-                    <Image
+                    <img
                       src="/logo.png"
                       alt="Valibhoy Community Centre logo"
                       width={68}
                       height={68}
-                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs print:w-14 print:h-14"
+                      loading="eager"
+                      decoding="sync"
+                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs w-16 h-16 print:w-14 print:h-14"
                     />
                     <div>
                       <h2 className="text-[17px] sm:text-[18.5px] font-extrabold text-[#0B2A5B] leading-tight">
@@ -453,7 +480,7 @@ export default function InvoicesReceiptsView({
                         </span>
                       </div>
 
-                      <div className="px-4 py-3 flex justify-between items-start gap-4">
+                      <div className="px-4 py-3 print:py-1.5 flex justify-between items-start gap-4">
                         <div>
                           <div className="font-bold text-[#0B2A5B]">Security Deposit</div>
                           <div className="text-[12px] text-[#5B6474]">
@@ -464,6 +491,20 @@ export default function InvoicesReceiptsView({
                           ₹{booking.deposit.toLocaleString("en-IN")}
                         </span>
                       </div>
+
+                      {electricityCharge > 0 && (
+                        <div className="px-4 py-3 print:py-1.5 flex justify-between items-start gap-4">
+                          <div>
+                            <div className="font-bold text-[#0B2A5B]">Electricity Charges</div>
+                            <div className="text-[12px] text-[#5B6474]">
+                              {meterUnitsDiff} units @ ₹{elecRate}/unit ({booking.meterOpeningUnit} → {booking.meterClosingUnit})
+                            </div>
+                          </div>
+                          <span className="notranslate font-bold text-[#0B2A5B]">
+                            ₹{electricityCharge.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="divide-y divide-[#E2E8F0]">
                         <div className="px-4 py-2.5 bg-[#F1F5F9] flex justify-between text-[#0B2A5B] font-bold">
@@ -611,8 +652,8 @@ export default function InvoicesReceiptsView({
                   )}
                 </div>
 
-                {/* POST-EVENT DEPOSIT SETTLEMENT (shown on Booking Invoice when deductions/meter exist) */}
-                {docType === "invoice" && (electricityCharge > 0 || otherDeductionsTotal > 0) && (
+                {/* POST-EVENT DEPOSIT SETTLEMENT (shown on Booking Invoice when damage deductions exist) */}
+                {docType === "invoice" && otherDeductionsTotal > 0 && (
                   <div className="rounded-xl border border-[#CBD5E1] overflow-hidden break-inside-avoid text-[12.5px]">
                     <div className="bg-[#0B2A5B] text-white px-4 py-1.5 flex items-center justify-between font-bold">
                       <span>Post-Event Deposit Settlement</span>
@@ -621,42 +662,22 @@ export default function InvoicesReceiptsView({
                       </span>
                     </div>
                     <div className="bg-[#FFFDF8] divide-y divide-[#E2E8F0]">
-                      {electricityCharge > 0 && (
-                        <div className="px-4 py-2 flex justify-between gap-3">
-                          <span className="text-[#334155]">
-                            Less: Electricity Charges (
-                            {hasMeter
-                              ? `${meterUnitsDiff} units × ₹${elecRate}/unit`
-                              : "Post-event meter"}
-                            )
-                          </span>
-                          <span className="notranslate font-bold text-[#C62828]">
-                            − ₹{electricityCharge.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      )}
-                      {otherDeductionsTotal > 0 && (
-                        <div className="px-4 py-2 flex justify-between gap-3">
-                          <span className="text-[#334155]">
-                            Less: Damage / Other Deductions (
-                            {otherDeductionItems.length > 0
-                              ? otherDeductionItems.map((d) => d.item).join(", ")
-                              : relatedRefund?.deductionNote || "Inspection"}
-                            )
-                          </span>
-                          <span className="notranslate font-bold text-[#C62828]">
-                            − ₹{otherDeductionsTotal.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      )}
+                      <div className="px-4 py-2 flex justify-between gap-3">
+                        <span className="text-[#334155]">
+                          Less: Damage Deductions (
+                          {otherDeductionItems.length > 0
+                            ? otherDeductionItems.map((d) => d.item).join(", ")
+                            : relatedRefund?.deductionNote || "Inspection damages"}
+                          )
+                        </span>
+                        <span className="notranslate font-bold text-[#C62828]">
+                          − ₹{otherDeductionsTotal.toLocaleString("en-IN")}
+                        </span>
+                      </div>
                       <div className="px-4 py-2 bg-[#E6F4EA] flex justify-between font-extrabold text-[#136F35]">
                         <span>Net Deposit Refundable</span>
                         <span className="notranslate">
-                          ₹
-                          {Math.max(
-                            0,
-                            booking.deposit - electricityCharge - otherDeductionsTotal
-                          ).toLocaleString("en-IN")}
+                          ₹{Math.max(0, booking.deposit - otherDeductionsTotal).toLocaleString("en-IN")}
                         </span>
                       </div>
                     </div>
@@ -670,19 +691,18 @@ export default function InvoicesReceiptsView({
                       <ShieldCheck className="w-4 h-4 text-[#74B72E]" />
                       <span>Security Deposit Details</span>
                     </div>
-                    <div className="bg-[#FAF8F3] px-4 py-3.5 print:py-2 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4 print:gap-3">
+                    <div className="bg-[#FAF8F3] px-4 py-3 print:py-1.5 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4 print:gap-3">
                       <div className="text-[12px] text-[#1E293B] space-y-1 flex-1">
                         <div className="font-semibold text-[#0B2A5B]">
                           The security deposit is subject to deduction based on:
                         </div>
                         <ol className="list-decimal list-inside space-y-0.5 text-[#334155]">
-                          <li>
-                            <strong>Electricity Units Difference:</strong> Closing Units − Opening
-                            Units = Difference (Amount = Difference × ₹{elecRate}/unit)
-                          </li>
                           <li>Any Damages to Property / Equipment</li>
-                          <li>Any Other Deductions (if applicable)</li>
+                          <li>Any Other Inspection Deductions (if applicable)</li>
                         </ol>
+                        <p className="text-[11px] text-[#475569] mt-0.5 font-medium">
+                          * Electricity consumption (₹{elecRate}/unit) is added to total recoverable charges at booking closure, not deducted from security deposit.
+                        </p>
                       </div>
                       <div className="sm:border-l sm:border-[#CBD5E1] sm:pl-5 text-left sm:text-center shrink-0">
                         <div className="text-[11.5px] font-semibold text-[#475569]">

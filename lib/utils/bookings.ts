@@ -249,9 +249,21 @@ export function getDayMonthParts(iso: string): { day: string; month: string } {
   };
 }
 
+export function getBookingElectricityCharge(booking: BookingRecord): number {
+  if (booking.electricityWaived) return 0;
+  const open = Number(booking.meterOpeningUnit);
+  const close = Number(booking.meterClosingUnit);
+  if (Number.isFinite(open) && Number.isFinite(close) && close >= open) {
+    const rate = Number(booking.electricityRatePerUnit ?? 15);
+    return Math.round((close - open) * rate);
+  }
+  return 0;
+}
+
 export function getBookingBalance(booking: BookingRecord): number {
   if (booking.isFreeUse || booking.status === "Cancelled") return 0;
-  return Math.max(0, booking.rent + booking.deposit - booking.paid);
+  const elecCharge = getBookingElectricityCharge(booking);
+  return Math.max(0, booking.rent + booking.deposit + elecCharge - booking.paid);
 }
 
 export function formatBookingCode(receiptNo: string): string {

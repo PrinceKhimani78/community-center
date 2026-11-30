@@ -380,7 +380,7 @@ function SettingsEditor({
                 type="number"
                 min={0}
                 step="0.5"
-                value={draft.electricityRatePerUnit ?? 12}
+                value={draft.electricityRatePerUnit ?? 15}
                 onChange={(e) => {
                   setSavedNotice(false);
                   setDraft((p) => ({

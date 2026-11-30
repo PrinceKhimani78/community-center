@@ -48,6 +48,7 @@ export default function PropertyInspectionView({
     hallCheckItems: templateItems,
     saveInspectionToDepositRefund,
     updateBookingMeter,
+    recordPayment,
   } = useDashboard();
 
   const activeBookings = useMemo(
@@ -108,7 +109,7 @@ export default function PropertyInspectionView({
   const [openingUnitInput, setOpeningUnitInput] = useState<string>("");
   const [closingUnitInput, setClosingUnitInput] = useState<string>("");
   const [electricityRateInput, setElectricityRateInput] = useState<number>(
-    systemSettings.electricityRatePerUnit ?? 12
+    systemSettings.electricityRatePerUnit ?? 15
   );
   const [electricityWaivedInput, setElectricityWaivedInput] = useState<boolean>(false);
   const [lastMeterHint, setLastMeterHint] = useState<{
@@ -130,6 +131,11 @@ export default function PropertyInspectionView({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedToRefund, setSavedToRefund] = useState(false);
 
+  // Booking Closure Amount Received by Manager state
+  const [closurePaymentAmount, setClosurePaymentAmount] = useState<string>("");
+  const [closurePaymentMode, setClosurePaymentMode] = useState<string>("Cash");
+  const [closurePaymentReference, setClosurePaymentReference] = useState<string>("");
+
   const patchTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   // Sync meter inputs whenever active booking changes
@@ -142,7 +148,7 @@ export default function PropertyInspectionView({
       booking.meterClosingUnit !== undefined ? String(booking.meterClosingUnit) : ""
     );
     setElectricityRateInput(
-      booking.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 12
+      booking.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 15
     );
     setElectricityWaivedInput(Boolean(booking.electricityWaived));
     setMeterNotice(null);
@@ -296,8 +302,17 @@ export default function PropertyInspectionView({
       ? Math.round(meterUnitsUsed * Math.max(0, Number(electricityRateInput || 0)))
       : 0;
 
-  const totalDeduction = checklistDeduction + electricityCharge;
+  // Electricity charges are NOT deducted from the security deposit; they are billed in recoverable charges.
+  const totalDeduction = checklistDeduction;
   const exceedsHeldDeposit = booking ? totalDeduction > booking.deposit : false;
+
+  // Closure settlement: Pending balance before closure payment + electricity bill
+  const pendingRentBalance = booking
+    ? Math.max(0, booking.rent + booking.deposit - booking.paid)
+    : 0;
+  const totalClosureRecoverable = pendingRentBalance + electricityCharge;
+  const numClosurePayment = Math.max(0, Math.round(Number(closurePaymentAmount) || 0));
+  const remainingAfterClosurePayment = Math.max(0, totalClosureRecoverable - numClosurePayment);
 
   const handleSaveMeter = async () => {
     if (!booking) return;
@@ -443,8 +458,20 @@ export default function PropertyInspectionView({
           electricityWaived: electricityWaivedInput,
         });
       }
+      if (hallCheckMode === "After Event" && numClosurePayment > 0) {
+        await recordPayment({
+          bookingId: booking.id,
+          type: "Rent Balance",
+          amount: numClosurePayment,
+          mode: closurePaymentMode as "Cash" | "UPI" | "Cheque" | "Bank Transfer",
+          reference:
+            closurePaymentReference.trim() ||
+            `Collected at closure #${booking.receiptNo}`,
+        });
+      }
       await saveInspectionToDepositRefund(booking.receiptNo, hallCheckMode, checkItems);
       setSavedToRefund(true);
+      setClosurePaymentAmount("");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Could not save inspection.");
     } finally {
@@ -1012,15 +1039,15 @@ export default function PropertyInspectionView({
               </button>
             </section>
 
-            {/* Damage Records & Cost Estimate */}
+            {/* Damage Deductions (from Security Deposit) */}
             <section className="bg-white rounded-2xl border border-[#EFE4CC] p-5 space-y-4 shadow-2xs">
               <h3 style={{ color: "#0B2A5B", fontSize: "16px", fontWeight: 700 }}>
-                Damage &amp; Electricity Deductions
+                Security Deposit Damage Deductions
               </h3>
 
-              {issueItems.length === 0 && electricityCharge === 0 ? (
+              {issueItems.length === 0 ? (
                 <p className="text-[13px] text-[#15803D] font-semibold">
-                  No damages or electricity charges — ₹0 deduction.
+                  No property damages — ₹0 deducted from deposit.
                 </p>
               ) : (
                 <div className="divide-y divide-[#F1ECE1]">
@@ -1035,50 +1062,179 @@ export default function PropertyInspectionView({
                           {iss.note || "Repair / replacement"}
                         </div>
                       </div>
-                      <span className="notranslate font-bold text-[#0B2A5B] shrink-0">
-                        ₹{iss.issueCost.toLocaleString("en-IN")}
+                      <span className="notranslate font-bold text-[#C62828] shrink-0">
+                        − ₹{iss.issueCost.toLocaleString("en-IN")}
                       </span>
                     </div>
                   ))}
-                  {electricityCharge > 0 && (
-                    <div className="py-2.5 flex items-start justify-between gap-3 text-[13.5px]">
-                      <div>
-                        <div className="font-bold text-[#0B2A5B]">Electricity Bill</div>
-                        <div className="text-[12px] text-[#5B6474]">
-                          {meterUnitsUsed} units @ ₹{electricityRateInput}/unit ({parsedOpening} →{" "}
-                          {parsedClosing})
-                        </div>
-                      </div>
-                      <span className="notranslate font-bold text-[#0B2A5B] shrink-0">
-                        ₹{electricityCharge.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  )}
                 </div>
               )}
 
-              <div className="border-t border-[#F1ECE1] pt-3 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0B2A5B] text-[14px]">Total deduction</span>
+              <div className="border-t border-[#F1ECE1] pt-3 space-y-1.5 text-[13px]">
+                <div className="flex items-center justify-between text-[#5B6474]">
+                  <span>Held Security Deposit</span>
+                  <span className="notranslate font-bold text-[#0B2A5B]">
+                    ₹{booking.deposit.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#5B6474]">
+                  <span>Total Damage Deduction</span>
                   <span
-                    className={`notranslate text-[18px] font-extrabold ${
+                    className={`notranslate font-bold ${
                       totalDeduction > 0 ? "text-[#C62828]" : "text-[#15803D]"
                     }`}
                   >
-                    ₹{totalDeduction.toLocaleString("en-IN")}
+                    − ₹{totalDeduction.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1 border-t border-[#F1ECE1] text-[14px]">
+                  <span className="font-bold text-[#0B2A5B]">Net Deposit Refundable</span>
+                  <span className="notranslate font-extrabold text-[#15803D] text-[16px]">
+                    ₹{Math.max(0, booking.deposit - totalDeduction).toLocaleString("en-IN")}
                   </span>
                 </div>
                 {exceedsHeldDeposit && (
-                  <p className="text-[12px] font-semibold text-[#C62828]">
-                    Exceeds held deposit (₹{booking.deposit.toLocaleString("en-IN")}). Reduce
-                    deduction to continue.
+                  <p className="text-[12px] font-semibold text-[#C62828] pt-1">
+                    Damage deduction exceeds held deposit (₹{booking.deposit.toLocaleString("en-IN")}). Reduce
+                    damage cost to continue.
                   </p>
                 )}
               </div>
+            </section>
 
+            {/* Booking Closure Settlement (Total Recoverable & Amount Received by Manager) */}
+            {hallCheckMode === "After Event" && (
+              <section className="bg-white rounded-2xl border border-[#E2B544]/60 p-5 space-y-4 shadow-sm bg-gradient-to-b from-[#FEFBF5] to-white">
+                <div className="flex items-center justify-between">
+                  <h3 style={{ color: "#0B2A5B", fontSize: "16px", fontWeight: 700 }}>
+                    Booking Closure Settlement
+                  </h3>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#FEF5DD] text-[#8A6510] border border-[#E2B544]/40">
+                    Recoverable Charges
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-[13px] divide-y divide-[#F1ECE1]">
+                  <div className="flex items-center justify-between text-[#5B6474] pt-1">
+                    <span>Pending Rent / Booking Balance</span>
+                    <span className="notranslate font-bold text-[#0B2A5B]">
+                      ₹{pendingRentBalance.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#5B6474] pt-2">
+                    <div>
+                      <span>Electricity Charges</span>
+                      <span className="block text-[11px] text-[#64748B]">
+                        {hasValidMeterPair
+                          ? `${meterUnitsUsed} units @ ₹${electricityRateInput}/unit`
+                          : "Enter meter readings above"}
+                      </span>
+                    </div>
+                    <span className="notranslate font-bold text-[#0B2A5B]">
+                      + ₹{electricityCharge.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 text-[14.5px]">
+                    <span className="font-extrabold text-[#0B2A5B]">Total Recoverable Amount</span>
+                    <span className="notranslate font-black text-[#0B2A5B] text-[17px]">
+                      ₹{totalClosureRecoverable.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Amount Received by Manager Tab / Input */}
+                <div className="pt-2 border-t border-[#EFE4CC] space-y-3">
+                  <div>
+                    <label className="block text-[12px] font-bold text-[#0B2A5B] mb-1">
+                      Amount Received by Manager at Closure (₹)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0B2A5B] font-bold text-[14px]">
+                        ₹
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step="1"
+                        value={closurePaymentAmount}
+                        onChange={(e) => setClosurePaymentAmount(e.target.value)}
+                        placeholder="e.g. 1500"
+                        className="w-full h-11 pl-8 pr-3 rounded-xl border border-[#E5D9BF] bg-white text-[14px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                      />
+                    </div>
+                  </div>
+
+                  {numClosurePayment > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
+                          Payment Mode
+                        </label>
+                        <select
+                          value={closurePaymentMode}
+                          onChange={(e) => setClosurePaymentMode(e.target.value)}
+                          className="w-full h-10 rounded-lg border border-[#E5D9BF] bg-white px-2.5 text-[12px] font-bold text-[#0B2A5B]"
+                        >
+                          <option value="Cash">Cash</option>
+                          <option value="UPI">UPI</option>
+                          <option value="Cheque">Cheque</option>
+                          <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
+                          Reference / Note
+                        </label>
+                        <input
+                          type="text"
+                          value={closurePaymentReference}
+                          onChange={(e) => setClosurePaymentReference(e.target.value)}
+                          placeholder="e.g. GPay / Cash slip"
+                          className="w-full h-10 rounded-lg border border-[#E5D9BF] bg-white px-2.5 text-[12px] font-semibold text-[#0B2A5B]"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {numClosurePayment > 0 && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[12.5px] space-y-1">
+                      <div className="flex justify-between text-[#15803D] font-semibold">
+                        <span>Deducted from Pending Amount:</span>
+                        <span className="notranslate font-bold">− ₹{numClosurePayment.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="flex justify-between text-[#0B2A5B] font-extrabold pt-1 border-t border-emerald-200/60">
+                        <span>Remaining Pending Balance:</span>
+                        <span className="notranslate font-black">₹{remainingAfterClosurePayment.toLocaleString("en-IN")}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={savingInspection || (hallCheckMode === "After Event" && exceedsHeldDeposit)}
+                  onClick={handleSaveAndSend}
+                  style={{
+                    minHeight: "46px",
+                    background: "linear-gradient(135deg, #071E47 0%, #0B2A5B 100%)",
+                    color: "#FFFFFF",
+                    borderRadius: "12px",
+                  }}
+                  className="interactive-btn w-full text-[13.5px] font-bold cursor-pointer disabled:opacity-50 mt-2"
+                >
+                  {savingInspection
+                    ? "Saving & Closing..."
+                    : numClosurePayment > 0
+                    ? `Collect ₹${numClosurePayment.toLocaleString("en-IN")} & Close Booking`
+                    : "Complete Inspection & Close Booking"}
+                </button>
+              </section>
+            )}
+
+            {hallCheckMode === "Before Event" && (
               <button
                 type="button"
-                disabled={savingInspection || (hallCheckMode === "After Event" && exceedsHeldDeposit)}
+                disabled={savingInspection}
                 onClick={handleSaveAndSend}
                 style={{
                   minHeight: "46px",
@@ -1088,13 +1244,9 @@ export default function PropertyInspectionView({
                 }}
                 className="interactive-btn w-full text-[13.5px] font-bold cursor-pointer disabled:opacity-50"
               >
-                {savingInspection
-                  ? "Saving..."
-                  : hallCheckMode === "Before Event"
-                  ? "Save Before-Event Inspection"
-                  : "Save & Send to Deposit Refund"}
+                {savingInspection ? "Saving..." : "Save Before-Event Inspection"}
               </button>
-            </section>
+            )}
           </div>
         </div>
       </div>

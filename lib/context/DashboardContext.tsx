@@ -342,7 +342,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsState = {
   baseRentPerFloor: BASE_RENT_PER_FLOOR,
   acSurchargePerFloor: AC_SURCHARGE_PER_FLOOR,
   defaultSecurityDeposit: DEFAULT_SECURITY_DEPOSIT,
-  electricityRatePerUnit: 12,
+  electricityRatePerUnit: 15,
   maxUploadSizeMb: 5,
   requireFreeUseAdminApproval: true,
   requireBookingAdminApproval: true,

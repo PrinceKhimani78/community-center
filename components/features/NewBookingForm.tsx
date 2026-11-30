@@ -247,7 +247,7 @@ export default function NewBookingForm({
   const liveAcSurcharge = systemSettings.acSurchargePerFloor ?? AC_SURCHARGE_PER_FLOOR;
   const liveDefaultDeposit = systemSettings.defaultSecurityDeposit ?? DEFAULT_SECURITY_DEPOSIT;
   const liveElectricityRate =
-    editBooking?.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 12;
+    editBooking?.electricityRatePerUnit ?? systemSettings.electricityRatePerUnit ?? 15;
 
   const floorCount = getFloorCount(hall);
   const fixedHallRent = floorCount * liveBaseRent * Math.max(1, totalDays);

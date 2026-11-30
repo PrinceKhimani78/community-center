@@ -521,7 +521,7 @@ export default function ApprovalDetailModal({
                 linkedRefundBooking.meterClosingUnit !== undefined && (
                   <DetailRow
                     label="Electricity Meter Reading"
-                    value={`Opening ${linkedRefundBooking.meterOpeningUnit} → Closing ${linkedRefundBooking.meterClosingUnit} (${Math.max(0, linkedRefundBooking.meterClosingUnit - linkedRefundBooking.meterOpeningUnit)} units @ ₹${linkedRefundBooking.electricityRatePerUnit ?? 12}/unit)`}
+                    value={`Opening ${linkedRefundBooking.meterOpeningUnit} → Closing ${linkedRefundBooking.meterClosingUnit} (${Math.max(0, linkedRefundBooking.meterClosingUnit - linkedRefundBooking.meterOpeningUnit)} units @ ₹${linkedRefundBooking.electricityRatePerUnit ?? 15}/unit)`}
                   />
                 )}
 

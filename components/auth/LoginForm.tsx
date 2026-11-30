@@ -172,13 +172,12 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
       style={{
         backgroundColor: "#FAF5EC",
         border: "1.5px solid rgba(226, 181, 68, 0.32)",
-        borderRadius: "26px",
-        boxShadow: "0 25px 60px -12px rgba(0, 0, 0, 0.13), 0 4px 20px rgba(226, 181, 68, 0.09)",
+        borderRadius: "22px",
+        boxShadow: "0 20px 50px -12px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(226, 181, 68, 0.08)",
         width: "100%",
         maxWidth: "460px",
-        padding: "44px 38px",
       }}
-      className={`mx-auto animate-fade-up ${className}`}
+      className={`mx-auto p-4 sm:p-7 lg:p-9 animate-fade-up ${className}`}
       suppressHydrationWarning
     >
       <form onSubmit={handleSubmit} noValidate suppressHydrationWarning className="flex flex-col">
@@ -187,25 +186,21 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
           <h2
             style={{
               color: "#061A3E",
-              fontSize: "32px",
-              fontWeight: 800,
               fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
               letterSpacing: "-0.02em",
             }}
-            className="leading-tight"
+            className="text-[19px] sm:text-[25px] lg:text-[30px] font-extrabold leading-tight"
           >
             Welcome back
           </h2>
           <p
             style={{
               color: "#5B6B84",
-              fontSize: "13.5px",
-              marginTop: "8px",
-              lineHeight: 1.45,
+              lineHeight: 1.35,
             }}
+            className="text-[12px] sm:text-[13px] text-[#5B6B84] mt-0.5 sm:mt-1.5"
           >
-            Sign in to continue to the Community<br />
-            Centre Management System.
+            Sign in to continue to the Community Centre System.
           </p>
         </div>
 
@@ -259,11 +254,11 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
         )}
 
         {/* User ID Field */}
-        <div style={{ marginTop: "24px" }}>
+        <div className="mt-2.5 sm:mt-4 lg:mt-5">
           <label
             htmlFor={userIdFieldId}
-            style={{ color: "#061A3E", fontSize: "13px", fontWeight: 700 }}
-            className="block mb-1.5"
+            style={{ color: "#061A3E", fontSize: "12.5px", fontWeight: 700 }}
+            className="block mb-1"
           >
             User ID
           </label>
@@ -289,7 +284,6 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               placeholder="Enter your user ID"
               aria-invalid={!!errors.userId}
               style={{
-                height: "48px",
                 borderRadius: "10px",
                 border: errors.userId ? "1.5px solid #DC2626" : "1.5px solid #D6C5A2",
                 backgroundColor: "#FFFFFF",
@@ -300,7 +294,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
                 width: "100%",
                 transition: "all 0.15s ease",
               }}
-              className="focus:outline-none focus:ring-2 focus:ring-[#E2B544] focus:border-transparent placeholder:text-[#94A3B8]"
+              className="h-10 sm:h-11 lg:h-12 focus:outline-none focus:ring-2 focus:ring-[#E2B544] focus:border-transparent placeholder:text-[#94A3B8]"
             />
           </div>
           {errors.userId && (
@@ -311,11 +305,11 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
         </div>
 
         {/* Password Field */}
-        <div style={{ marginTop: "16px" }}>
+        <div className="mt-2 sm:mt-3 lg:mt-4">
           <label
             htmlFor={passwordFieldId}
-            style={{ color: "#061A3E", fontSize: "13px", fontWeight: 700 }}
-            className="block mb-1.5"
+            style={{ color: "#061A3E", fontSize: "12.5px", fontWeight: 700 }}
+            className="block mb-1"
           >
             Password
           </label>
@@ -340,7 +334,6 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               placeholder="Enter your password"
               aria-invalid={!!errors.password}
               style={{
-                height: "48px",
                 borderRadius: "10px",
                 border: errors.password ? "1.5px solid #DC2626" : "1.5px solid #D6C5A2",
                 backgroundColor: "#FFFFFF",
@@ -351,7 +344,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
                 width: "100%",
                 transition: "all 0.15s ease",
               }}
-              className="focus:outline-none focus:ring-2 focus:ring-[#E2B544] focus:border-transparent placeholder:text-[#94A3B8]"
+              className="h-10 sm:h-11 lg:h-12 focus:outline-none focus:ring-2 focus:ring-[#E2B544] focus:border-transparent placeholder:text-[#94A3B8]"
             />
             <button
               type="button"
@@ -375,7 +368,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
         </div>
 
         {/* Row: Checkbox "Remember Me" & link "Forgot password?" */}
-        <div className="flex items-center justify-between select-none mt-3.5">
+        <div className="flex items-center justify-between select-none mt-2.5 sm:mt-3">
           <label className="flex items-center gap-2 cursor-pointer">
             <div
               onClick={() => setKeepMeSignedIn(!keepMeSignedIn)}
@@ -405,7 +398,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               )}
             </div>
             <span
-              style={{ color: "#061A3E", fontSize: "13px", fontWeight: 600 }}
+              style={{ color: "#061A3E", fontSize: "12.5px", fontWeight: 600 }}
               className="whitespace-nowrap"
             >
               Remember Me
@@ -419,7 +412,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               setForgotUserId(userId);
               setActiveModal("forgot");
             }}
-            style={{ color: "#2563EB", fontSize: "12.5px", fontWeight: 500 }}
+            style={{ color: "#2563EB", fontSize: "12px", fontWeight: 500 }}
             className="tap hover:underline transition-colors cursor-pointer whitespace-nowrap"
           >
             Forgot password?
@@ -431,13 +424,11 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
           type="submit"
           disabled={isLoading}
           style={{
-            height: "48px",
             backgroundColor: "#061A3E",
             borderRadius: "10px",
             color: "#FFFFFF",
-            fontSize: "15px",
+            fontSize: "14.5px",
             fontWeight: 700,
-            marginTop: "20px",
             border: "none",
             display: "flex",
             alignItems: "center",
@@ -447,7 +438,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
             cursor: "pointer",
             transition: "all 0.15s ease",
           }}
-          className="interactive-btn hover:bg-[#0B2A5B] active:scale-[0.98] disabled:opacity-75 cursor-pointer group"
+          className="h-10 sm:h-11 lg:h-12 mt-2.5 sm:mt-4 interactive-btn hover:bg-[#0B2A5B] active:scale-[0.98] disabled:opacity-75 cursor-pointer group"
         >
           {isLoading ? (
             <span>Signing in…</span>
@@ -460,31 +451,27 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
         </button>
 
         {/* Request New Login Link */}
-        <div className="mt-4 text-center">
+        <div className="mt-2 sm:mt-3 text-center">
           <button
             type="button"
             onClick={() => {
               setModalError(null);
               setActiveModal("register");
             }}
-            style={{ color: "#0B2A5B", fontSize: "12.5px", fontWeight: 600 }}
+            style={{ color: "#0B2A5B", fontSize: "12px", fontWeight: 600 }}
             className="hover:underline cursor-pointer"
           >
-            New staff member? Request login access (Admin approval)
+            New staff member? Request login access
           </button>
         </div>
 
         {/* Footer line: Secure session · Role-based access */}
         <div
-          style={{ color: "#5B6B84", fontSize: "12px", marginTop: "16px" }}
+          style={{ color: "#5B6B84", fontSize: "11px", marginTop: "10px" }}
           className="flex items-center justify-center gap-1.5"
         >
-          <ShieldCheck
-            style={{ color: "#059669" }}
-            className="w-4 h-4 shrink-0"
-            aria-hidden="true"
-          />
-          <span>Secure session · Role-based access</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" />
+          <span>Secure role-based access · Valibhoy CC</span>
         </div>
       </form>
 
