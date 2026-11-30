@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins, Noto_Sans_Gujarati } from "next/font/google";
 import GoogleTranslateScript from "@/components/common/GoogleTranslateScript";
 import "./globals.css";
@@ -18,8 +18,22 @@ const notoSansGujarati = Noto_Sans_Gujarati({
 });
 
 export const metadata: Metadata = {
-  title: "Login · Haji Mohamed Yunus Valibhoy Community Centre",
+  title: "Haji Mohamed Yunus Valibhoy Community Centre",
   description: "Community Centre Management System - Dhari, Gujarat, India",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Valibhoy CC",
+  },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B2A5B",
 };
 
 export default function RootLayout({

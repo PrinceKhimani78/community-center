@@ -28,6 +28,7 @@ import TabBar, { TabItem } from "@/components/common/TabBar";
 import SummaryCards from "@/components/dashboard/SummaryCards";
 import ActionList from "@/components/dashboard/ActionList";
 import ComingUp from "@/components/dashboard/ComingUp";
+import { getTodayISO, isDateInRange } from "@/lib/utils/bookings";
 
 type DashTab = "tabs" | "overview" | "todo" | "upcoming";
 
@@ -62,7 +63,7 @@ function getTodayDateSnapshot() {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { role, actionCount, bookings } = useDashboard();
+  const { role, actionCount, bookings, expenses, tickets } = useDashboard();
   const [activeTab, setActiveTab] = useState<DashTab>("tabs");
 
   const greetingTime = useSyncExternalStore(
@@ -470,14 +471,142 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {activeTab === "overview" && (
-            <div className="space-y-6">
-              {heroBanner}
+          {activeTab === "overview" && (() => {
+            const todayISO = getTodayISO();
+            const groundBooked = bookings.some(
+              (b) =>
+                b.status !== "Cancelled" &&
+                isDateInRange(todayISO, b.dateISO, b.endDateISO)
+            );
+            const firstBooked = bookings.some(
+              (b) =>
+                b.status !== "Cancelled" &&
+                b.hall === "Ground + First Floor" &&
+                isDateInRange(todayISO, b.dateISO, b.endDateISO)
+            );
+            const groundMaint = tickets.some(
+              (t) =>
+                t.blockHall &&
+                (t.status === "Approved" || t.status === "In Progress") &&
+                t.blockDateISO === todayISO &&
+                t.location.toLowerCase().includes("ground")
+            );
+            const firstMaint = tickets.some(
+              (t) =>
+                t.blockHall &&
+                (t.status === "Approved" || t.status === "In Progress") &&
+                t.blockDateISO === todayISO &&
+                t.location.toLowerCase().includes("first")
+            );
 
-              {/* Three Executive Summary Cards */}
-              <SummaryCards onOpenTodoTab={() => setActiveTab("todo")} />
-            </div>
-          )}
+            const todayDate = new Date(todayISO);
+            const months: Array<{ key: string; label: string; revenue: number }> = [];
+            for (let i = 5; i >= 0; i--) {
+              const d = new Date(todayDate.getFullYear(), todayDate.getMonth() - i, 1);
+              months.push({
+                key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+                label: d.toLocaleDateString("en-IN", { month: "short" }),
+                revenue: 0,
+              });
+            }
+            const monthMap = new Map(months.map((m) => [m.key, m]));
+            for (const b of bookings) {
+              if (b.status === "Cancelled" || !b.dateISO) continue;
+              const bucket = monthMap.get(b.dateISO.slice(0, 7));
+              if (bucket) bucket.revenue += b.paid || 0;
+            }
+            const maxRev = Math.max(1000, ...months.map((m) => m.revenue));
+            const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
+
+            return (
+              <div className="space-y-6">
+                {heroBanner}
+
+                {/* Three Executive Summary Cards */}
+                <SummaryCards onOpenTodoTab={() => setActiveTab("todo")} />
+
+                {/* Live 6-Month Collections & Venue Status */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-7 bg-white rounded-2xl border border-[#EFE4CC] p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-bold text-[#0B2A5B] text-[15px]">
+                          6-Month Collections Trend
+                        </h3>
+                        <p className="text-[12px] text-[#5B6474]">
+                          Live booking payments · Total Expenses ₹{totalExp.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                      {role === "admin" && (
+                        <Link
+                          href="/analytics"
+                          className="text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C]"
+                        >
+                          Full Analytics →
+                        </Link>
+                      )}
+                    </div>
+                    <div className="h-36 flex items-end gap-2.5 pt-2 border-b border-[#EFE4CC] pb-1.5">
+                      {months.map((m) => {
+                        const h = Math.max(6, Math.round((m.revenue / maxRev) * 105));
+                        return (
+                          <div key={m.key} className="flex-1 flex flex-col items-center gap-1">
+                            <div
+                              title={`₹${m.revenue.toLocaleString("en-IN")}`}
+                              style={{ height: `${m.revenue > 0 ? h : 6}px` }}
+                              className="w-7 sm:w-9 rounded-t-md bg-gradient-to-t from-[#0B2A5B] to-[#1E4A8F]"
+                            />
+                            <span className="text-[11px] font-bold text-[#5B6474]">{m.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 bg-white rounded-2xl border border-[#EFE4CC] p-5 shadow-2xs space-y-3">
+                    <h3 className="font-bold text-[#0B2A5B] text-[15px]">Live Venue Status (Today)</h3>
+                    <div className="space-y-2.5">
+                      <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-4 py-3 flex items-center justify-between">
+                        <div>
+                          <div className="font-bold text-[#0B2A5B] text-[13.5px]">Ground Floor Hall</div>
+                          <div className="text-[11.5px] text-[#5B6474]">Main Hall &amp; Dining</div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold ${
+                            groundMaint
+                              ? "bg-[#F5F3FF] text-[#6D28D9]"
+                              : groundBooked
+                                ? "bg-[#FEF2F2] text-[#C62828]"
+                                : "bg-[#ECFDF5] text-[#15803D]"
+                          }`}
+                        >
+                          {groundMaint ? "Maintenance" : groundBooked ? "Booked Today" : "Available"}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-4 py-3 flex items-center justify-between">
+                        <div>
+                          <div className="font-bold text-[#0B2A5B] text-[13.5px]">First Floor Hall</div>
+                          <div className="text-[11.5px] text-[#5B6474]">Upper Banquet &amp; Rooms</div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold ${
+                            firstMaint
+                              ? "bg-[#F5F3FF] text-[#6D28D9]"
+                              : firstBooked
+                                ? "bg-[#FEF2F2] text-[#C62828]"
+                                : "bg-[#ECFDF5] text-[#15803D]"
+                          }`}
+                        >
+                          {firstMaint ? "Maintenance" : firstBooked ? "Booked Today" : "Available"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {activeTab === "todo" && <ActionList />}
 

@@ -38,6 +38,7 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string; subtitle: string }> =
   { prefix: "/users", title: "Users & Roles", subtitle: "Staff accounts & access" },
   { prefix: "/audit-logs", title: "Activity Log", subtitle: "Who changed what" },
   { prefix: "/search", title: "Global Search", subtitle: "Search bookings, customers & tickets" },
+  { prefix: "/more", title: "More Menu", subtitle: "All modules & tools" },
   { prefix: "/help", title: "Help & Guide", subtitle: "Simple step-by-step guide" },
 ];
 

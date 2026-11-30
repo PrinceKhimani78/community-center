@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import { DashboardProvider } from "@/lib/context/DashboardContext";
 
 export const instant = false;
@@ -50,10 +51,12 @@ export default async function AppLayout({
         {/* Content Area with Topbar */}
         <div className="flex-1 flex flex-col min-w-0">
           <Topbar />
-          <main style={{ backgroundColor: "#FAF5EB" }} className="flex-1">
+          <main style={{ backgroundColor: "#FAF5EB" }} className="flex-1 pb-20 lg:pb-0">
             {children}
           </main>
         </div>
+
+        <MobileBottomNav />
       </div>
     </DashboardProvider>
   );
