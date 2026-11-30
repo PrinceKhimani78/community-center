@@ -6,8 +6,6 @@ import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import { DashboardProvider } from "@/lib/context/DashboardContext";
 import { getSessionPayload } from "@/lib/api/backend";
 
-export const instant = false;
-
 export default async function AppLayout({
   children,
 }: {

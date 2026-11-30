@@ -11,8 +11,6 @@ export const metadata: Metadata = {
   description: "Community Centre Management System - Dhari, Gujarat, India",
 };
 
-export const instant = false;
-
 export default async function LoginPage() {
   const cookieStore = await cookies();
   const session = cookieStore.get("valibhoy_session");
