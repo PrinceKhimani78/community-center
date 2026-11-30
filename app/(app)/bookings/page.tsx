@@ -9,7 +9,7 @@ import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
 import {
   HALL_OPTIONS,
-  REFERENCE_TODAY_ISO,
+  getTodayISO,
   countBookingDays,
   exportBookingsCsv,
   formatBookingCode,
@@ -107,13 +107,14 @@ export default function BookingsPage() {
       if (mobileSegment === "Pending") {
         return isPendingOrUnapproved(b.status);
       }
+      const todayISO = getTodayISO();
       if (mobileSegment === "Today") {
-        return isDateInRange(REFERENCE_TODAY_ISO, b.dateISO, b.endDateISO);
+        return isDateInRange(todayISO, b.dateISO, b.endDateISO);
       }
       if (mobileSegment === "Past") {
-        return (b.endDateISO || b.dateISO) < REFERENCE_TODAY_ISO || b.status === "Completed";
+        return (b.endDateISO || b.dateISO) < todayISO || b.status === "Completed";
       }
-      return (b.endDateISO || b.dateISO) >= REFERENCE_TODAY_ISO && b.status !== "Completed";
+      return (b.endDateISO || b.dateISO) >= todayISO && b.status !== "Completed";
     });
   }, [baseSearchFiltered, mobileSegment]);
 
@@ -122,8 +123,8 @@ export default function BookingsPage() {
   return (
     <PageShell hideHeader>
       <div className="space-y-4">
-        {/* MOBILE HEADER & CONTROLS (matches 5.6) */}
-        <div className="md:hidden space-y-3.5">
+        {/* MOBILE / TABLET HEADER & CONTROLS */}
+        <div className="xl:hidden space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <h1 style={{ color: "#0B2A5B", fontSize: "22px", fontWeight: 700 }}>Bookings</h1>
             <Link
@@ -281,7 +282,7 @@ export default function BookingsPage() {
         </div>
 
         {/* DESKTOP VIEW (matches 4.4) */}
-        <div className="hidden md:block space-y-4">
+        <div className="hidden xl:block space-y-4">
           {/* Top Heading Row */}
           <div className="flex items-center justify-between gap-3">
             <div>

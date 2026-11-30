@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { backendFetch, isBackendConfigured } from "@/lib/api/backend";
-
-const DEMO_USERS: Record<string, { pass: string; role: string; name: string }> = {
-  admin: { pass: "admin123", role: "admin", name: "Haji Valibhoy Trustee" },
-  manager: { pass: "manager123", role: "manager", name: "Centre Manager" },
-  accounts: { pass: "accounts123", role: "accountant", name: "Imtiyaz Accountant" },
-  caretaker: { pass: "staff123", role: "staff", name: "Irfanbhai Bloch" },
-};
+import { SESSION_COOKIE_NAME, signSessionCookie } from "@/lib/api/session";
 
 export async function POST(request: Request) {
   try {
@@ -15,51 +9,49 @@ export async function POST(request: Request) {
     const { userId, password, keepMeSignedIn } = body;
     const trimmedId = String(userId || "").trim().toLowerCase();
 
-    let sessionRole = "manager";
-    let sessionName = trimmedId;
-    let backendToken: string | undefined;
-
-    if (isBackendConfigured()) {
-      const result = await backendFetch<{
-        success?: boolean;
-        token?: string;
-        role?: string;
-        code?: string;
-        message?: string;
-        user?: { userId: string; name: string; role: string };
-      }>("/api/auth/login", {
-        method: "POST",
-        body: { userId: trimmedId, password, keepMeSignedIn },
-      });
-
-      if (!result.ok || !result.data.success) {
-        return NextResponse.json(
-          {
-            success: false,
-            code: result.data.code,
-            message: result.data.message || "User ID or password is incorrect.",
-          },
-          { status: result.status || 401 }
-        );
-      }
-
-      backendToken = result.data.token;
-      sessionRole = (result.data.role || result.data.user?.role || "manager").toLowerCase();
-      sessionName = result.data.user?.name || trimmedId;
-    } else {
-      const user = DEMO_USERS[trimmedId];
-      if (!user || user.pass !== password) {
-        return NextResponse.json(
-          { success: false, message: "User ID or password is incorrect." },
-          { status: 401 }
-        );
-      }
-      sessionRole = user.role;
-      sessionName = user.name;
+    if (!trimmedId || !password) {
+      return NextResponse.json(
+        { success: false, message: "User ID and password are required." },
+        { status: 400 }
+      );
     }
 
+    if (!isBackendConfigured()) {
+      return NextResponse.json(
+        { success: false, message: "Authentication service is not configured." },
+        { status: 503 }
+      );
+    }
+
+    const result = await backendFetch<{
+      success?: boolean;
+      token?: string;
+      role?: string;
+      code?: string;
+      message?: string;
+      user?: { userId: string; name: string; role: string };
+    }>("/api/auth/login", {
+      method: "POST",
+      body: { userId: trimmedId, password, keepMeSignedIn },
+    });
+
+    if (!result.ok || !result.data.success || !result.data.token) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: result.data.code,
+          message: result.data.message || "User ID or password is incorrect.",
+        },
+        { status: result.status || 401 }
+      );
+    }
+
+    const backendToken = result.data.token;
+    const sessionRole = (result.data.role || result.data.user?.role || "manager").toLowerCase();
+    const sessionName = result.data.user?.name || trimmedId;
+
     const cookieStore = await cookies();
-    const sessionData = JSON.stringify({
+    const signedCookie = signSessionCookie({
       token: backendToken,
       userId: trimmedId,
       name: sessionName,
@@ -72,8 +64,8 @@ export async function POST(request: Request) {
       request.headers.get("x-forwarded-proto") === "https";
 
     cookieStore.set({
-      name: "valibhoy_session",
-      value: sessionData,
+      name: SESSION_COOKIE_NAME,
+      value: signedCookie,
       httpOnly: true,
       secure: isHttps,
       sameSite: "lax",

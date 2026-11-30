@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
+import {
+  SESSION_COOKIE_NAME,
+  verifySessionCookie,
+  type SessionCookiePayload,
+} from "@/lib/api/session";
 
-export interface SessionCookiePayload {
-  token?: string;
-  userId: string;
-  name?: string;
-  role: string;
-  authenticatedAt?: string;
-}
+export type { SessionCookiePayload };
 
 export function getBackendBaseUrl(): string | null {
   const raw = process.env.BACKEND_API_URL?.trim();
@@ -23,15 +22,13 @@ export function isBackendConfigured(): boolean {
 
 export async function getSessionPayload(): Promise<SessionCookiePayload | null> {
   const cookieStore = await cookies();
-  const raw = cookieStore.get("valibhoy_session")?.value;
-  if (!raw) return null;
-
-  try {
-    const parsed = JSON.parse(raw) as SessionCookiePayload;
-    return parsed?.userId ? parsed : null;
-  } catch {
+  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const parsed = verifySessionCookie(raw);
+  if (!parsed) return null;
+  if (isBackendConfigured() && !parsed.token) {
     return null;
   }
+  return parsed;
 }
 
 export async function backendFetch<T = Record<string, unknown>>(

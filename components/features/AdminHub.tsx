@@ -740,7 +740,7 @@ export default function AdminHub({
                 </div>
 
                 <div
-                  className="flex items-center gap-2.5 shrink-0"
+                  className="flex flex-wrap items-center gap-2 shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
@@ -1110,8 +1110,6 @@ export default function AdminHub({
                 ) : (
                   visibleUsers.map((u) => {
                     const isSoleAdmin = u.role === "Admin" && activeAdminsCount <= 1;
-                    const isPasswordShown = !!revealedPasswordIds[u.id];
-                    const userPassword = u.password || "Not set";
                     return (
                       <div
                         key={u.id}
@@ -1145,26 +1143,7 @@ export default function AdminHub({
                             <span className="inline-flex items-center gap-1.5">
                               <KeyRound className="w-3.5 h-3.5 text-[#C9971C]" />
                               <span>Password:</span>
-                              <strong className="notranslate text-[#0B2A5B]">
-                                {isPasswordShown ? userPassword : "••••••••"}
-                              </strong>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setRevealedPasswordIds((prev) => ({
-                                    ...prev,
-                                    [u.id]: !prev[u.id],
-                                  }))
-                                }
-                                aria-label={isPasswordShown ? "Hide password" : "Show password"}
-                                className="text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
-                              >
-                                {isPasswordShown ? (
-                                  <EyeOff className="w-3.5 h-3.5" />
-                                ) : (
-                                  <Eye className="w-3.5 h-3.5" />
-                                )}
-                              </button>
+                              <strong className="notranslate text-[#0B2A5B]">••••••••</strong>
                             </span>
                             <span>Last login: {u.lastLogin}</span>
                           </div>

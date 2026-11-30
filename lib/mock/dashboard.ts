@@ -1224,10 +1224,10 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
 ];
 
 export const INITIAL_SYSTEM_USERS: SystemUser[] = [
-  { id: "u-1", userId: "admin", name: "Haji Valibhoy Trustee", role: "Admin", password: "admin123", lastLogin: "Today, 9:40 AM", active: true, approvalStatus: "Approved" },
-  { id: "u-2", userId: "manager", name: "Centre Manager", role: "Manager", password: "manager123", lastLogin: "Today, 9:05 AM", active: true, approvalStatus: "Approved" },
-  { id: "u-3", userId: "accounts", name: "Imtiyaz Accountant", role: "Accountant", password: "accounts123", lastLogin: "Yesterday, 6:15 PM", active: true, approvalStatus: "Approved" },
-  { id: "u-4", userId: "caretaker", name: "Irfanbhai Bloch", role: "Staff", password: "staff123", lastLogin: "Today, 8:55 AM", active: true, approvalStatus: "Approved" },
+  { id: "u-1", userId: "admin", name: "Haji Valibhoy Trustee", role: "Admin", lastLogin: "Today, 9:40 AM", active: true, approvalStatus: "Approved" },
+  { id: "u-2", userId: "manager", name: "Centre Manager", role: "Manager", lastLogin: "Today, 9:05 AM", active: true, approvalStatus: "Approved" },
+  { id: "u-3", userId: "accounts", name: "Imtiyaz Accountant", role: "Accountant", lastLogin: "Yesterday, 6:15 PM", active: true, approvalStatus: "Approved" },
+  { id: "u-4", userId: "caretaker", name: "Irfanbhai Bloch", role: "Staff", lastLogin: "Today, 8:55 AM", active: true, approvalStatus: "Approved" },
 ];
 
 export const PERMISSION_MODULES = [

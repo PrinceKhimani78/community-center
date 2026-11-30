@@ -11,7 +11,7 @@ const GUIDE_CONTENT: Record<HelpTab, { title: string; steps: string[] }> = {
   booking: {
     title: "How to Make a New Hall Booking",
     steps: [
-      "1. Click Bookings on the left menu, then click the New Booking tab.",
+      "1. Open Bookings from the navigation menu, then click New Booking.",
       "2. Enter the Customer Name directly in the form.",
       "3. Pick the Event Type, Hall (Ground Floor or Ground + First Floor), and Date.",
       "4. Confirm the fixed Hall, A.C., and ₹15,000 Deposit charges (or check Free Community / Trustee Use to enter them manually), enter Advance Paid, then tap Submit Request.",
@@ -20,7 +20,7 @@ const GUIDE_CONTENT: Record<HelpTab, { title: string; steps: string[] }> = {
   money: {
     title: "How to Collect Money & Print a Receipt",
     steps: [
-      "1. Click Payments on the left menu (stay on the Collect Money tab).",
+      "1. Open Payments from the navigation menu (stay on Collect Money).",
       "2. Pick the person's booking from the list — balance left fills in automatically.",
       "3. Choose Cash, UPI, Bank Transfer, or Cheque, then tap Save Payment & Make Receipt.",
       "4. Click Print Receipt to open and print the official receipt.",
@@ -29,7 +29,7 @@ const GUIDE_CONTENT: Record<HelpTab, { title: string; steps: string[] }> = {
   check: {
     title: "How to Do Hall Check (Before & After Event)",
     steps: [
-      "1. Click Maintenance on the left menu, then tap the Hall Check tab.",
+      "1. Open Inspections from the navigation menu to run the 7-point Hall Check.",
       "2. Choose Before Event or After Event at the top.",
       "3. Tap OK or Issue for each of the 7 simple hall items (Chairs, Lights, A.C., Sound, Washrooms, Kitchen, Floors).",
       "4. Tap Save Hall Check when finished.",
@@ -38,7 +38,7 @@ const GUIDE_CONTENT: Record<HelpTab, { title: string; steps: string[] }> = {
   attendance: {
     title: "How to Mark Daily Attendance",
     steps: [
-      "1. Click Attendance on the left menu.",
+      "1. Open Attendance from the navigation menu.",
       "2. Make sure Location Verified shows green (within 100m of the Centre).",
       "3. Tap the big Check In Now button when arriving, and Check Out Now when leaving.",
     ],

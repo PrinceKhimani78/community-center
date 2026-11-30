@@ -5,10 +5,17 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import StatusBadge from "@/components/common/StatusBadge";
+import { getTodayISO } from "@/lib/utils/bookings";
 
 export default function ComingUp() {
   const { bookings } = useDashboard();
-  const upcoming = bookings.filter((b) => b.status !== "Completed" && b.status !== "Cancelled");
+  const todayISO = getTodayISO();
+  const upcoming = bookings.filter(
+    (b) =>
+      b.status !== "Completed" &&
+      b.status !== "Cancelled" &&
+      (b.endDateISO || b.dateISO) >= todayISO
+  );
 
   return (
     <div

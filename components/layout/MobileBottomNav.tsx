@@ -43,7 +43,7 @@ export default function MobileBottomNav() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold transition-colors ${
+                className={`h-full flex flex-col items-center justify-center gap-0.5 text-[9.5px] min-[360px]:text-[10.5px] font-bold transition-colors ${
                   isActive
                     ? "text-[#0B2A5B] bg-[#FEF5DD]/60"
                     : "text-[#5B6474] hover:text-[#0B2A5B]"

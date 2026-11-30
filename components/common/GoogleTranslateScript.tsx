@@ -112,6 +112,7 @@ export default function GoogleTranslateScript() {
       <div
         id="google_translate_element"
         aria-hidden="true"
+        inert
         className="notranslate"
         style={{
           position: "fixed",

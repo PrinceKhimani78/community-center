@@ -23,7 +23,7 @@ import type { BookingRecord } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
 import {
-  REFERENCE_TODAY_ISO,
+  getTodayISO,
   formatBookingCode,
   getBookingBalance,
   getDayMonthParts,
@@ -133,7 +133,7 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
     totalCharge > 0 ? Math.min(100, Math.round((booking.paid / totalCharge) * 100)) : 100;
 
   const { day, month } = getDayMonthParts(booking.dateISO);
-  const isEventToday = isDateInRange(REFERENCE_TODAY_ISO, booking.dateISO, booking.endDateISO);
+  const isEventToday = isDateInRange(getTodayISO(), booking.dateISO, booking.endDateISO);
 
   const timelineSteps = useMemo<TimelineStep[]>(() => {
     const firstPay = bookingPayments[bookingPayments.length - 1];
@@ -559,7 +559,7 @@ function BookingDetailsInner({ booking }: { booking: BookingRecord }) {
           <div className="lg:col-span-7 xl:col-span-8 space-y-5">
             {/* 4 Money KPI Cards + Collection Progress */}
             <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 sm:p-5 space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
                 <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] p-3.5">
                   <div className="text-[11.5px] font-semibold text-[#5B6474]">Hall Rent</div>
                   <div className="text-[20px] font-extrabold text-[#0B2A5B] mt-1">

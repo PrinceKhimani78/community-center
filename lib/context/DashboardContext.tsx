@@ -6,6 +6,7 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useRef,
   useSyncExternalStore,
   ReactNode,
 } from "react";
@@ -121,6 +122,8 @@ interface DashboardContextType {
   isHydrated: boolean;
   writeError: string | null;
   clearWriteError: () => void;
+  liveAlertBanner: NotificationRecord | null;
+  dismissLiveAlert: () => void;
   actionItems: ActionItem[];
   actionCount: number;
   unreadAlertCount: number;
@@ -391,6 +394,9 @@ export function DashboardProvider({
   const [isHydrated, setIsHydrated] = useState(false);
   const [writeError, setWriteError] = useState<string | null>(null);
   const clearWriteError = useCallback(() => setWriteError(null), []);
+  const [liveAlertBanner, setLiveAlertBanner] = useState<NotificationRecord | null>(null);
+  const dismissLiveAlert = useCallback(() => setLiveAlertBanner(null), []);
+  const seenNotifIdsRef = useRef<Set<string> | null>(null);
   const [actionItems, setActionItems] = useState<ActionItem[]>(INITIAL_ACTION_ITEMS);
   const [lastCompleted, setLastCompleted] = useState<CompletedRecord | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -483,7 +489,23 @@ export function DashboardProvider({
       }
       if (Array.isArray(d.approvals)) setApprovals(d.approvals);
       if (Array.isArray(d.actionItems)) setActionItems(d.actionItems);
-      if (Array.isArray(d.notifications)) notificationsStore.set(d.notifications);
+      if (Array.isArray(d.notifications)) {
+        const incoming = d.notifications as NotificationRecord[];
+        notificationsStore.set(incoming);
+        if (seenNotifIdsRef.current === null) {
+          seenNotifIdsRef.current = new Set(incoming.map((n) => n.id));
+        } else {
+          const newlyArrived = incoming.find(
+            (n) => n.unread && !seenNotifIdsRef.current!.has(n.id)
+          );
+          for (const n of incoming) {
+            seenNotifIdsRef.current.add(n.id);
+          }
+          if (newlyArrived) {
+            setLiveAlertBanner(newlyArrived);
+          }
+        }
+      }
       if (Array.isArray(d.auditLogs)) auditLogsStore.set(d.auditLogs);
       if (d.systemSettings) settingsStore.set((prev) => ({ ...prev, ...d.systemSettings }));
       if (Array.isArray(d.rolePermissions) && d.rolePermissions.length > 0) {
@@ -514,7 +536,7 @@ export function DashboardProvider({
       if (document.visibilityState === "visible") {
         triggerRefresh();
       }
-    }, 30000);
+    }, 12000);
     window.addEventListener("focus", triggerRefresh);
     document.addEventListener("visibilitychange", handleVisibility);
 
@@ -1998,6 +2020,8 @@ export function DashboardProvider({
         isHydrated,
         writeError,
         clearWriteError,
+        liveAlertBanner,
+        dismissLiveAlert,
         actionItems,
         actionCount: actionItems.length,
         unreadAlertCount,

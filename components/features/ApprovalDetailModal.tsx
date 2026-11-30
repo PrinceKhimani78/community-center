@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Calendar,
@@ -184,7 +185,7 @@ export default function ApprovalDetailModal({
     };
   }, [linkedTicket?.id, linkedTicket?.photoCount]);
 
-  if (!item) return null;
+  if (!item || typeof document === "undefined") return null;
 
   const fullPageHref = linkedTicket
     ? "/maintenance"
@@ -214,7 +215,7 @@ export default function ApprovalDetailModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
@@ -750,6 +751,7 @@ export default function ApprovalDetailModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

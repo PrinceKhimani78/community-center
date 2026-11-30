@@ -29,7 +29,27 @@ function CustomerProfileContent() {
   const params = useParams<{ id: string }>();
   const { applicants, bookings, payments, updateApplicant } = useDashboard();
 
-  const customer = applicants.find((a) => a.id === params.id) || applicants[0];
+  const customer = applicants.find((a) => a.id === params.id);
+
+  if (!customer) {
+    return (
+      <PageShell hideHeader>
+        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 max-w-lg mx-auto text-center space-y-3 mt-6">
+          <h1 className="text-[19px] font-bold text-[#0B2A5B]">Customer not found</h1>
+          <p className="text-[13.5px] text-[#475569]">
+            Customer record &ldquo;{params.id}&rdquo; could not be found.
+          </p>
+          <Link
+            href="/customers"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Customers</span>
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("history");
   const [isEditing, setIsEditing] = useState(false);

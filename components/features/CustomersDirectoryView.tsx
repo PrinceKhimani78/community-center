@@ -43,7 +43,8 @@ export default function CustomersDirectoryView() {
       const personBookings = bookings.filter((b) => b.applicantId === a.id);
       const sorted = [...personBookings].sort((x, y) => y.dateISO.localeCompare(x.dateISO));
       const outstanding = personBookings.reduce((sum, b) => sum + getBookingBalance(b), 0);
-      const bookedInOct = personBookings.some((b) => b.dateISO.startsWith("2026-10"));
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const bookedThisMonth = personBookings.some((b) => b.dateISO.startsWith(currentMonth));
       return {
         ...a,
         initials: getInitials(a.name),
@@ -51,7 +52,7 @@ export default function CustomersDirectoryView() {
         bookingCount: personBookings.length,
         lastBookingLabel: sorted[0]?.dateLabel || "No bookings",
         outstanding,
-        bookedInOct,
+        bookedInOct: bookedThisMonth,
       };
     });
   }, [applicants, bookings]);
@@ -307,7 +308,7 @@ export default function CustomersDirectoryView() {
         )}
 
         {/* MOBILE CUSTOMER CARDS */}
-        <div className="md:hidden space-y-3">
+        <div className="xl:hidden space-y-3">
           {filtered.map((c) => (
             <div
               key={c.id}
@@ -358,7 +359,7 @@ export default function CustomersDirectoryView() {
             border: "1.5px solid #EFE4CC",
             borderRadius: "18px",
           }}
-          className="hidden md:block overflow-hidden shadow-2xs"
+          className="hidden xl:block overflow-hidden shadow-2xs"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[780px]">

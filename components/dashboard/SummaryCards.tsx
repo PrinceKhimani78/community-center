@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { CalendarDays, Wallet, AlertCircle, ArrowRight, Clock } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
+import { getTodayISO, isDateInRange } from "@/lib/utils/bookings";
 
 interface SummaryCardsProps {
   onOpenTodoTab?: () => void;
@@ -11,8 +12,12 @@ interface SummaryCardsProps {
 
 export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
   const { actionCount, actionItems, bookings } = useDashboard();
+  const todayISO = getTodayISO();
 
-  const todayBooking = bookings.find((b) => b.dateISO === "2026-10-20") || bookings[0];
+  const todayBooking =
+    bookings.find(
+      (b) => b.status !== "Cancelled" && isDateInRange(todayISO, b.dateISO, b.endDateISO)
+    ) || null;
   const pendingBalances = bookings.filter(
     (b) => b.status !== "Cancelled" && !b.isFreeUse && b.rent + b.deposit - b.paid > 0
   );
@@ -23,7 +28,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
 
   const todayTotalDue = todayBooking
     ? Math.max(0, todayBooking.rent + todayBooking.deposit - todayBooking.paid)
-    : 9500;
+    : 0;
 
   const payTasks = actionItems.filter((i) => i.tag === "PAY").length;
   const insTasks = actionItems.filter((i) => i.tag === "INS").length;
@@ -33,7 +38,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
     <section aria-label="Quick Summary" className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
       {/* 1. TODAY IN THE HALL */}
       <Link
-        href={`/bookings/${todayBooking?.receiptNo || "1048"}`}
+        href={todayBooking ? `/bookings/${todayBooking.receiptNo}` : "/calendar"}
         style={{
           backgroundColor: "#FFFFFF",
           border: "1.5px solid rgba(226, 181, 68, 0.35)",
@@ -81,7 +86,7 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
               className="inline-flex items-center gap-1.5 shrink-0"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Confirmed</span>
+              <span>{todayBooking ? todayBooking.status : "Available"}</span>
             </span>
           </div>
 
@@ -90,10 +95,10 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
               style={{ color: "#0B2A5B", fontSize: "18px", fontWeight: 700 }}
               className="leading-snug truncate"
             >
-              {todayBooking?.applicantName || "Mr. Imran Patel"}
+              {todayBooking ? todayBooking.applicantName : "No booking today"}
             </h3>
             <p style={{ color: "#64748B", fontSize: "13px" }} className="mt-0.5 truncate font-medium">
-              {todayBooking?.eventTitle || "Wedding"}
+              {todayBooking ? todayBooking.eventTitle : "Hall is free for bookings today"}
             </p>
           </div>
 
@@ -110,7 +115,9 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
           >
             <Clock className="w-3.5 h-3.5 shrink-0 text-[#C9971C]" />
             <span className="truncate">
-              {todayBooking?.timing} · {todayBooking?.hall}
+              {todayBooking
+                ? `${todayBooking.timing} · ${todayBooking.hall}`
+                : "Open calendar to reserve a slot"}
             </span>
           </div>
         </div>
@@ -120,10 +127,16 @@ export default function SummaryCards({ onOpenTodoTab }: SummaryCardsProps) {
           className="flex items-center justify-between"
         >
           <div className="text-[12.5px]">
-            <span style={{ color: "#78716C" }}>Pending: </span>
-            <span style={{ color: "#DC2626", fontWeight: 700 }}>
-              ₹{todayTotalDue.toLocaleString("en-IN")} balance
-            </span>
+            {todayBooking ? (
+              <>
+                <span style={{ color: "#78716C" }}>Pending: </span>
+                <span style={{ color: "#DC2626", fontWeight: 700 }}>
+                  ₹{todayTotalDue.toLocaleString("en-IN")} balance
+                </span>
+              </>
+            ) : (
+              <span style={{ color: "#15803D", fontWeight: 600 }}>Hall Available Today</span>
+            )}
           </div>
           <span
             style={{ color: "#0B2A5B", fontSize: "12.5px", fontWeight: 600 }}

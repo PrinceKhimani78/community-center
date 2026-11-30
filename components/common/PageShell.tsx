@@ -1,7 +1,8 @@
 "use client";
 
 import React, { ReactNode } from "react";
-import { AlertCircle, Loader2, X } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, Bell, Loader2, X } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 
 interface PageShellProps {
@@ -19,7 +20,8 @@ export default function PageShell({
   children,
   hideHeader = false,
 }: PageShellProps) {
-  const { writeError, clearWriteError, isHydrated } = useDashboard();
+  const { writeError, clearWriteError, liveAlertBanner, dismissLiveAlert, isHydrated } =
+    useDashboard();
   return (
     <div
       style={{
@@ -28,6 +30,37 @@ export default function PageShell({
       }}
       className="relative w-full min-h-[calc(100dvh-58px)] overflow-x-hidden px-3 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-10 lg:px-10 lg:py-8 print:p-0 print:min-h-0 print:bg-none"
     >
+      {liveAlertBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed top-16 right-3 sm:right-5 z-50 max-w-sm w-[calc(100vw-24px)] bg-[#0B2A5B] text-white rounded-2xl border border-[#E2B544] shadow-2xl p-3.5 flex items-start gap-3 animate-fade-up"
+        >
+          <div className="w-8 h-8 rounded-xl bg-[#E2B544] text-[#041535] flex items-center justify-center shrink-0 mt-0.5">
+            <Bell className="w-4 h-4" />
+          </div>
+          <Link
+            href={liveAlertBanner.href || "/notifications"}
+            onClick={dismissLiveAlert}
+            className="min-w-0 flex-1"
+          >
+            <div className="text-[13px] font-extrabold text-[#F7E6A9] truncate">
+              {liveAlertBanner.title}
+            </div>
+            <div className="text-[12px] text-white/90 line-clamp-2 mt-0.5">
+              {liveAlertBanner.detail}
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={dismissLiveAlert}
+            aria-label="Dismiss notification"
+            className="p-1 rounded-lg text-white/75 hover:text-white cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
       {!isHydrated && (
         <div
           role="status"

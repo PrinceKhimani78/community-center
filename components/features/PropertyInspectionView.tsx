@@ -63,22 +63,36 @@ export default function PropertyInspectionView({
 
   useEffect(() => {
     if (activeBookings.length === 0) return;
-    const exists = activeBookings.some((b) => b.receiptNo === selectedBookingNo);
-    if (!exists) {
+    if (initialBookingId) {
       const initialMatch = activeBookings.find(
         (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
       );
-      setSelectedBookingNo(initialMatch?.receiptNo || activeBookings[0].receiptNo);
+      if (initialMatch && selectedBookingNo !== initialMatch.receiptNo) {
+        setSelectedBookingNo(initialMatch.receiptNo);
+      }
+      return;
+    }
+    const exists = activeBookings.some((b) => b.receiptNo === selectedBookingNo);
+    if (!exists) {
+      setSelectedBookingNo(activeBookings[0].receiptNo);
     }
   }, [activeBookings, selectedBookingNo, initialBookingId]);
 
-  const booking = useMemo(
-    () =>
+  const booking = useMemo(() => {
+    if (initialBookingId && selectedBookingNo === initialBookingId) {
+      return (
+        activeBookings.find(
+          (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
+        ) || null
+      );
+    }
+    return (
       activeBookings.find((b) => b.receiptNo === selectedBookingNo) ||
       activeBookings[0] ||
-      bookings[0],
-    [activeBookings, bookings, selectedBookingNo]
-  );
+      bookings[0] ||
+      null
+    );
+  }, [activeBookings, bookings, selectedBookingNo, initialBookingId]);
 
   // Per-booking isolated 7-point checklist state
   const [checkItems, setCheckItems] = useState<HallCheckItem[]>(() =>
@@ -438,9 +452,13 @@ export default function PropertyInspectionView({
     return (
       <PageShell hideHeader>
         <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center space-y-3">
-          <h1 className="text-[18px] font-bold text-[#0B2A5B]">No bookings available to inspect</h1>
+          <h1 className="text-[18px] font-bold text-[#0B2A5B]">
+            {initialBookingId ? `Booking #${initialBookingId} not found` : "No bookings available to inspect"}
+          </h1>
           <p className="text-[13px] text-[#5B6474]">
-            Create or confirm a hall booking first to run Before/After Event inspections.
+            {initialBookingId
+              ? "Please check the booking number or select a valid booking from Bookings."
+              : "Create or confirm a hall booking first to run Before/After Event inspections."}
           </p>
           <Link
             href="/bookings"
@@ -478,7 +496,7 @@ export default function PropertyInspectionView({
             }}
             style={{ minHeight: "42px" }}
             aria-label="Select booking to inspect"
-            className="rounded-xl border border-[#EFE4CC] bg-white px-3.5 text-[13px] font-bold text-[#0B2A5B]"
+            className="w-full sm:w-auto min-w-0 max-w-full rounded-xl border border-[#EFE4CC] bg-white px-3.5 text-[13px] font-bold text-[#0B2A5B]"
           >
             {activeBookings.map((b) => (
               <option key={b.id} value={b.receiptNo}>

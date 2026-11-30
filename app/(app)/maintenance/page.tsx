@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -303,8 +304,8 @@ function MaintenanceContent() {
           })}
         </div>
 
-        {/* MOBILE CARDS */}
-        <div className="md:hidden space-y-3">
+        {/* MOBILE & TABLET CARDS */}
+        <div className="xl:hidden space-y-3">
           {rows.length === 0 ? (
             <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13.5px] text-[#5B6474]">
               No maintenance requests match this filter.
@@ -443,7 +444,7 @@ function MaintenanceContent() {
             border: "1.5px solid #EFE4CC",
             borderRadius: "18px",
           }}
-          className="hidden md:block overflow-hidden shadow-2xs"
+          className="hidden xl:block overflow-hidden shadow-2xs"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[840px]">
@@ -577,7 +578,7 @@ function MaintenanceContent() {
       </div>
 
       {/* Ticket Detail & Workflow Modal */}
-      {selectedTicket && (
+      {selectedTicket && typeof document !== "undefined" && createPortal(
         <div
           onClick={() => setSelectedTicketId(null)}
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
@@ -870,10 +871,11 @@ function MaintenanceContent() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {galleryTicket && galleryTicket.photos[galleryTicket.activeIdx] && (
+      {galleryTicket && galleryTicket.photos[galleryTicket.activeIdx] && typeof document !== "undefined" && createPortal(
         <div
           onClick={() => setGalleryTicket(null)}
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
@@ -928,7 +930,8 @@ function MaintenanceContent() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </PageShell>
   );

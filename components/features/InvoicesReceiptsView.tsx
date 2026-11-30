@@ -52,10 +52,14 @@ export default function InvoicesReceiptsView({
     return bookings[0]?.receiptNo || "1056";
   });
 
-  const booking = useMemo(
-    () => bookings.find((b) => b.receiptNo === selectedBookingNo) || bookings[0],
-    [bookings, selectedBookingNo]
-  );
+  const booking = useMemo(() => {
+    if (initialBookingId && selectedBookingNo === initialBookingId) {
+      return bookings.find(
+        (b) => b.receiptNo === initialBookingId || b.id === initialBookingId
+      );
+    }
+    return bookings.find((b) => b.receiptNo === selectedBookingNo) || bookings[0];
+  }, [bookings, selectedBookingNo, initialBookingId]);
 
   const customer = useMemo(
     () => applicants.find((a) => a.id === booking?.applicantId),
@@ -82,8 +86,13 @@ export default function InvoicesReceiptsView({
   if (!booking) {
     return (
       <PageShell hideHeader>
-        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[#5B6474]">
-          No bookings found to generate an invoice.
+        <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 max-w-lg mx-auto text-center space-y-3">
+          <h2 className="text-[18px] font-bold text-[#0B2A5B]">Booking not found</h2>
+          <p className="text-[13.5px] text-[#475569]">
+            {initialBookingId
+              ? `Booking #${initialBookingId} could not be found to generate an invoice.`
+              : "No bookings found to generate an invoice."}
+          </p>
         </div>
       </PageShell>
     );
@@ -156,7 +165,7 @@ export default function InvoicesReceiptsView({
 
     doc.open();
     doc.write(`<!doctype html>
-<html>
+<html class="${document.documentElement.className}">
   <head>
     <meta charset="utf-8" />
     <base href="${window.location.origin}/" />
@@ -168,7 +177,7 @@ export default function InvoicesReceiptsView({
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     </style>
   </head>
-  <body>
+  <body class="${document.body.className}" style="background:#FFFFFF !important;">
     ${node.outerHTML}
   </body>
 </html>`);
@@ -455,42 +464,6 @@ export default function InvoicesReceiptsView({
                         </span>
                       </div>
 
-                      {electricityCharge > 0 && (
-                        <div className="px-4 py-3 flex justify-between items-start gap-4 bg-[#FFFDF8]">
-                          <div>
-                            <div className="font-bold text-[#0B2A5B]">
-                              Less: Electricity Charges
-                            </div>
-                            <div className="text-[12px] text-[#5B6474]">
-                              {hasMeter
-                                ? `Units Difference: ${meterUnitsDiff} × ₹${elecRate} per unit`
-                                : "Recorded from post-event meter reading"}
-                            </div>
-                          </div>
-                          <span className="notranslate font-bold text-[#0B2A5B]">
-                            − ₹{electricityCharge.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      )}
-
-                      {otherDeductionsTotal > 0 && (
-                        <div className="px-4 py-3 flex justify-between items-start gap-4 bg-[#FFFDF8]">
-                          <div>
-                            <div className="font-bold text-[#0B2A5B]">
-                              Less: Damage / Other Deductions
-                            </div>
-                            <div className="text-[12px] text-[#5B6474]">
-                              {otherDeductionItems.length > 0
-                                ? otherDeductionItems.map((d) => d.item).join(", ")
-                                : relatedRefund?.deductionNote || "Post-event inspection deductions"}
-                            </div>
-                          </div>
-                          <span className="notranslate font-bold text-[#0B2A5B]">
-                            − ₹{otherDeductionsTotal.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      )}
-
                       <div className="divide-y divide-[#E2E8F0]">
                         <div className="px-4 py-2.5 bg-[#F1F5F9] flex justify-between text-[#0B2A5B] font-bold">
                           <span>Total</span>
@@ -636,6 +609,58 @@ export default function InvoicesReceiptsView({
                     </div>
                   )}
                 </div>
+
+                {/* POST-EVENT DEPOSIT SETTLEMENT (shown on Booking Invoice when deductions/meter exist) */}
+                {docType === "invoice" && (electricityCharge > 0 || otherDeductionsTotal > 0) && (
+                  <div className="rounded-xl border border-[#CBD5E1] overflow-hidden break-inside-avoid text-[12.5px]">
+                    <div className="bg-[#0B2A5B] text-white px-4 py-1.5 flex items-center justify-between font-bold">
+                      <span>Post-Event Deposit Settlement</span>
+                      <span className="notranslate">
+                        Held: ₹{booking.deposit.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="bg-[#FFFDF8] divide-y divide-[#E2E8F0]">
+                      {electricityCharge > 0 && (
+                        <div className="px-4 py-2 flex justify-between gap-3">
+                          <span className="text-[#334155]">
+                            Less: Electricity Charges (
+                            {hasMeter
+                              ? `${meterUnitsDiff} units × ₹${elecRate}/unit`
+                              : "Post-event meter"}
+                            )
+                          </span>
+                          <span className="notranslate font-bold text-[#C62828]">
+                            − ₹{electricityCharge.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      )}
+                      {otherDeductionsTotal > 0 && (
+                        <div className="px-4 py-2 flex justify-between gap-3">
+                          <span className="text-[#334155]">
+                            Less: Damage / Other Deductions (
+                            {otherDeductionItems.length > 0
+                              ? otherDeductionItems.map((d) => d.item).join(", ")
+                              : relatedRefund?.deductionNote || "Inspection"}
+                            )
+                          </span>
+                          <span className="notranslate font-bold text-[#C62828]">
+                            − ₹{otherDeductionsTotal.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      )}
+                      <div className="px-4 py-2 bg-[#E6F4EA] flex justify-between font-extrabold text-[#15803D]">
+                        <span>Net Deposit Refundable</span>
+                        <span className="notranslate">
+                          ₹
+                          {Math.max(
+                            0,
+                            booking.deposit - electricityCharge - otherDeductionsTotal
+                          ).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* SECURITY DEPOSIT DETAILS POLICY CARD */}
                 {(docType === "invoice" || docType === "deposit") && (

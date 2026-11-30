@@ -1,10 +1,10 @@
 import React from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import { DashboardProvider } from "@/lib/context/DashboardContext";
+import { getSessionPayload } from "@/lib/api/backend";
 
 export const instant = false;
 
@@ -13,31 +13,19 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("valibhoy_session");
+  const session = await getSessionPayload();
 
-  if (!sessionCookie?.value) {
+  if (!session) {
     redirect("/login");
   }
 
-  let role: "manager" | "admin" = "manager";
-  let systemRole: "admin" | "manager" | "accountant" | "staff" = "manager";
-  let userId = "manager";
-
-  try {
-    const parsed = JSON.parse(sessionCookie.value);
-    const rawRole = String(parsed.role || "manager").toLowerCase();
-    systemRole =
-      rawRole === "admin" || rawRole === "accountant" || rawRole === "staff"
-        ? rawRole
-        : "manager";
-    role = systemRole === "admin" ? "admin" : "manager";
-    userId = parsed.userId || systemRole;
-  } catch {
-    role = sessionCookie.value === "admin" ? "admin" : "manager";
-    systemRole = role;
-    userId = role;
-  }
+  const rawRole = String(session.role || "manager").toLowerCase();
+  const systemRole: "admin" | "manager" | "accountant" | "staff" =
+    rawRole === "admin" || rawRole === "accountant" || rawRole === "staff"
+      ? rawRole
+      : "manager";
+  const role: "manager" | "admin" = systemRole === "admin" ? "admin" : "manager";
+  const userId = session.userId || systemRole;
 
   return (
     <DashboardProvider initialRole={role} initialSystemRole={systemRole} initialUserId={userId}>

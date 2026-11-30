@@ -20,7 +20,7 @@ function DepositRefundContent() {
     () =>
       refunds.find((r) => r.bookingReceiptNo === params.id || r.id === params.id) ||
       fetchedRefund ||
-      refunds[0],
+      null,
     [refunds, params.id, fetchedRefund]
   );
 

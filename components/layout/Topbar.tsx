@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -136,13 +137,13 @@ export default function Topbar({ title }: TopbarProps) {
           </h1>
           <span
             style={{ color: "#78716C", fontSize: "12px", fontWeight: 500 }}
-            className="truncate"
+            className="hidden 2xl:inline truncate"
           >
             · {displaySubtitle}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
@@ -151,16 +152,15 @@ export default function Topbar({ title }: TopbarProps) {
               backgroundColor: "#FFFFFF",
               border: "1px solid rgba(226, 181, 68, 0.35)",
               borderRadius: "9px",
-              padding: "0 11px",
-              color: "#5B6474",
+              color: "#475569",
               fontSize: "12.5px",
               fontWeight: 600,
             }}
-            className="interactive-btn flex items-center gap-2 hover:border-[#E2B544] hover:text-[#0B2A5B] cursor-pointer shadow-2xs"
+            className="interactive-btn flex items-center gap-2 px-2.5 xl:px-3 hover:border-[#E2B544] hover:text-[#0B2A5B] cursor-pointer shadow-2xs"
             aria-label="Global Search (Ctrl+K)"
           >
             <Search className="w-3.5 h-3.5 text-[#C9971C]" />
-            <span>Search...</span>
+            <span className="hidden xl:inline">Search...</span>
             <kbd className="notranslate hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-[#FAF5EB] border border-[#EFE4CC] rounded text-[#0B2A5B]">
               ⌘K
             </kbd>
@@ -179,7 +179,7 @@ export default function Topbar({ title }: TopbarProps) {
               fontWeight: 600,
               userSelect: "none",
             }}
-            className="flex items-center gap-1.5 shrink-0 shadow-2xs"
+            className="hidden xl:flex items-center gap-1.5 shrink-0 shadow-2xs"
           >
             <Calendar className="w-3.5 h-3.5 text-[#C9971C]" />
             <span>{currentDateLabel || "Today"}</span>
@@ -345,22 +345,22 @@ export default function Topbar({ title }: TopbarProps) {
             }}
             className="sticky top-0 z-20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-white shadow-sm"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/12 border border-[#E2B544]/60 text-[#F7E6A9] text-[12.5px] font-bold shrink-0 active:scale-95 transition-transform"
+                aria-label="Back to Home"
+                className="w-9 h-9 rounded-xl bg-white/12 border border-[#E2B544]/60 text-[#F7E6A9] flex items-center justify-center shrink-0 active:scale-95 transition-transform"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Home</span>
               </Link>
-              <span className="text-[15px] font-bold truncate">{displayTitle}</span>
+              <span className="text-[14.5px] font-bold truncate">{displayTitle}</span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 cursor-pointer"
+                className="hidden min-[380px]:flex w-9 h-9 rounded-xl bg-white/10 border border-white/20 items-center justify-center text-white shrink-0 cursor-pointer"
                 aria-label="Global Search"
               >
                 <Search className="w-4 h-4" />
@@ -386,7 +386,7 @@ export default function Topbar({ title }: TopbarProps) {
       </div>
 
       {/* Global Search Ctrl+K Modal */}
-      {searchOpen && (
+      {searchOpen && typeof document !== "undefined" && createPortal(
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-start justify-center p-2 sm:p-4 pt-4 sm:pt-[10vh] no-print"
           onClick={() => setSearchOpen(false)}
@@ -429,7 +429,8 @@ export default function Topbar({ title }: TopbarProps) {
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -9,7 +9,7 @@ import type { PaymentMode, PaymentRecord } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
 import {
-  REFERENCE_TODAY_ISO,
+  getTodayISO,
   formatShortDate,
   getBookingBalance,
   isDateInRange,
@@ -51,11 +51,12 @@ function PaymentsContent() {
 
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("All");
   const [remindersSentMsg, setRemindersSentMsg] = useState<string | null>(null);
+  const todayISO = getTodayISO();
   const [kpiFilterMode, setKpiFilterMode] = useState<KpiFilterMode>("all");
-  const [kpiMonth, setKpiMonth] = useState("2026-10");
-  const [kpiDate, setKpiDate] = useState(REFERENCE_TODAY_ISO);
-  const [kpiFrom, setKpiFrom] = useState("2026-10-01");
-  const [kpiTo, setKpiTo] = useState("2026-10-31");
+  const [kpiMonth, setKpiMonth] = useState(() => todayISO.slice(0, 7));
+  const [kpiDate, setKpiDate] = useState(todayISO);
+  const [kpiFrom, setKpiFrom] = useState(() => `${todayISO.slice(0, 7)}-01`);
+  const [kpiTo, setKpiTo] = useState(todayISO);
 
   const bookingsWithBalance = useMemo(
     () => bookings.filter((b) => getBookingBalance(b) > 0),

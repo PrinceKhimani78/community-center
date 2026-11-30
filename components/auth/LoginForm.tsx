@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useId } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
 
@@ -156,6 +157,15 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
       setModalBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (activeModal === "none") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveModal("none");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeModal]);
 
   return (
     <div
@@ -479,9 +489,18 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
       </form>
 
       {/* Forgot Password Modal */}
-      {activeModal === "forgot" && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={handleForgotSubmit} className="w-full max-w-sm rounded-2xl bg-white border border-[#EFE4CC] p-5 shadow-2xl space-y-3.5">
+      {activeModal === "forgot" && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setActiveModal("none")}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleForgotSubmit}
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-white border border-[#EFE4CC] p-5 shadow-2xl space-y-3.5"
+          >
             <h3 className="text-[16px] font-bold text-[#0B2A5B]">Request Password Reset</h3>
             <p className="text-[12.5px] text-[#5B6474]">
               Your request will be sent to Admin to assign a new password.
@@ -528,13 +547,23 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Request New Login Modal */}
-      {activeModal === "register" && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={handleRegisterSubmit} className="w-full max-w-sm rounded-2xl bg-white border border-[#EFE4CC] p-5 shadow-2xl space-y-3">
+      {activeModal === "register" && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setActiveModal("none")}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleRegisterSubmit}
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-white border border-[#EFE4CC] p-5 shadow-2xl space-y-3"
+          >
             <h3 className="text-[16px] font-bold text-[#0B2A5B]">Request New Login Account</h3>
             <p className="text-[12.5px] text-[#5B6474]">
               New logins stay pending until reviewed and approved by Admin.
@@ -603,7 +632,8 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
