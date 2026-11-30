@@ -26,7 +26,7 @@ export default function PageShell({
         backgroundColor: "#FAF5EB",
         backgroundImage: "linear-gradient(180deg, #FAF5EB 0%, #F7F0E3 55%, #FAF5EB 100%)",
       }}
-      className="relative w-full min-h-[calc(100dvh-58px)] overflow-x-hidden px-3 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-10 lg:px-10 lg:py-8"
+      className="relative w-full min-h-[calc(100dvh-58px)] overflow-x-hidden px-3 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-10 lg:px-10 lg:py-8 print:p-0 print:min-h-0 print:bg-none"
     >
       {!isHydrated && (
         <div
@@ -41,7 +41,7 @@ export default function PageShell({
         </div>
       )}
       {/* Subtle Flowing Golden Waves Backdrop */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
+      <div className="no-print absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         <svg
           viewBox="0 0 1440 900"
           fill="none"

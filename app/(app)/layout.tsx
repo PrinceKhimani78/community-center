@@ -51,7 +51,7 @@ export default async function AppLayout({
         {/* Content Area with Topbar */}
         <div className="flex-1 flex flex-col min-w-0">
           <Topbar />
-          <main style={{ backgroundColor: "#FAF5EB" }} className="flex-1 pb-20 lg:pb-0">
+          <main style={{ backgroundColor: "#FAF5EB" }} className="flex-1 pb-20 lg:pb-0 print:pb-0 print:bg-white">
             {children}
           </main>
         </div>
