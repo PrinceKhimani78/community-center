@@ -337,7 +337,9 @@ export default function NewBookingForm({
       eventType === "Others" ? customOccasion.trim() : eventType;
 
     if (!resolvedEventType) {
-      setFormError("Please enter the name of the occasion.");
+      const msg = "Please specify occasion / details of occasion.";
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
       return;
     }
 
@@ -550,14 +552,16 @@ export default function NewBookingForm({
       {eventType === "Others" && (
         <div className="mt-2.5 animate-tab-enter">
           <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
-            Name of Occasion *
+            Specify occasion / Details of occasion *
           </label>
-          <input aria-label="Name of Occasion"
+          <input
+            aria-label="Specify occasion / Details of occasion"
             type="text"
             required
+            maxLength={160}
             value={customOccasion}
             onChange={(e) => setCustomOccasion(e.target.value)}
-            placeholder="e.g. Aqiqah, Naming Ceremony, Majlis..."
+            placeholder="e.g. Naming Ceremony, Khatna, Majlis, Dawat..."
             style={{ minHeight: "44px" }}
             className="w-full rounded-xl border border-[#E2B544] bg-[#FFFDF7] px-3.5 text-[13.5px] text-[#0B2A5B] font-medium focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
           />
@@ -1260,7 +1264,9 @@ export default function NewBookingForm({
                   id="unavailable-dialog-title"
                   className="text-[17px] font-bold text-[#991B1B]"
                 >
-                  Selected Date Unavailable
+                  {unavailableDialogMessage.toLowerCase().includes("occasion")
+                    ? "Occasion Details Required"
+                    : "Selected Date Unavailable"}
                 </h3>
                 <p className="text-[13.5px] font-semibold text-[#7F1D1D] mt-1.5 leading-relaxed">
                   {unavailableDialogMessage}
@@ -1276,19 +1282,21 @@ export default function NewBookingForm({
               >
                 Close
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setUnavailableDialogMessage(null);
-                  dateTimeSectionRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                  });
-                }}
-                className="interactive-btn px-4 py-2.5 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold cursor-pointer"
-              >
-                Choose Another Date / Hall
-              </button>
+              {!unavailableDialogMessage.toLowerCase().includes("occasion") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnavailableDialogMessage(null);
+                    dateTimeSectionRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "center",
+                    });
+                  }}
+                  className="interactive-btn px-4 py-2.5 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold cursor-pointer"
+                >
+                  Choose Another Date / Hall
+                </button>
+              )}
             </div>
           </div>
         </div>,

@@ -87,7 +87,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
             resolve({
               ok: false,
               message:
-                "Location permission is required for Manager login. Please allow Location access in your browser/app settings and tap 'Allow Location & Sign In'.",
+                "Location permission is required for Manager login. Please allow Location access in your browser/app settings and tap 'Verify Location & Sign In'.",
             });
             return;
           }
@@ -141,6 +141,9 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
       const data = await response.json();
       if (!response.ok || !data.success) {
         setAuthError(data.message || "Unable to complete login.");
+        if (data.code === "OUTSIDE_GEOFENCE") {
+          setLocationRequiredPrompt(true);
+        }
         setIsLoading(false);
         return;
       }
@@ -355,7 +358,7 @@ export default function LoginForm({ className = "" }: LoginFormProps) {
                   className="w-full py-2 px-3 rounded-lg bg-[#0B2A5B] text-white text-[12px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#071D44] cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5 text-[#E2B544]" />
-                  <span>Allow Location &amp; Sign In</span>
+                  <span>Verify Location &amp; Sign In</span>
                 </button>
               )}
             </div>

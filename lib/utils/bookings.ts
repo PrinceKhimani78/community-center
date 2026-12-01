@@ -40,6 +40,8 @@ export const EVENT_TYPES = [
   "Nikah",
   "Engagement",
   "Birthday",
+  "Akika",
+  "Funeral",
   "Community Meeting",
   "Others",
 ] as const;
