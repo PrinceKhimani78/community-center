@@ -119,7 +119,7 @@ function readBrowserGeolocation(
 
 function exportAttendanceCsv(rows: StaffAttendanceLogEntry[]) {
   const csvRows = [
-    ["Date", "Staff Name", "Role", "Check In", "Check Out", "Geo Verified", "Status"],
+    ["Date", "Staff Name", "Role", "Check In", "Check Out", "Geo Verified", "Latitude", "Longitude", "Status"],
     ...rows.map((r) => [
       formatShortDate(r.dateISO),
       r.name,
@@ -127,6 +127,8 @@ function exportAttendanceCsv(rows: StaffAttendanceLogEntry[]) {
       r.checkInTime,
       r.checkOutTime,
       r.geoVerified ? "Verified" : "No",
+      r.latitude !== null && r.latitude !== undefined ? String(r.latitude) : "",
+      r.longitude !== null && r.longitude !== undefined ? String(r.longitude) : "",
       r.status,
     ]),
   ];
@@ -889,14 +891,30 @@ export default function AttendancePage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5B6474]">Geo</div>
+                        <div className="text-[#5B6474]">Geo &amp; GPS</div>
                         <div
                           className={`font-semibold ${
                             entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"
                           }`}
                         >
-                          {entry.geoVerified ? "Verified" : "—"}
+                          {entry.geoVerified ? "Verified" : "Off-site"}
+                          {entry.distanceMeters !== null && entry.distanceMeters !== undefined
+                            ? ` (${formatDistanceMeters(entry.distanceMeters)})`
+                            : ""}
                         </div>
+                        {entry.latitude !== null &&
+                          entry.latitude !== undefined &&
+                          entry.longitude !== null &&
+                          entry.longitude !== undefined && (
+                            <a
+                              href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="notranslate block font-mono text-[10.5px] text-[#2563EB] hover:underline truncate"
+                            >
+                              {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
+                            </a>
+                          )}
                       </div>
                     </div>
                   </div>
@@ -950,11 +968,28 @@ export default function AttendancePage() {
                             {entry.checkOutTime}
                           </td>
                           <td className="py-3 px-4 font-semibold">
-                            {entry.geoVerified ? (
-                              <span className="text-[#15803D]">Verified</span>
-                            ) : (
-                              <span className="text-[#5B6474]">—</span>
-                            )}
+                            <div className={entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"}>
+                              {entry.geoVerified ? "Verified" : "Off-site"}
+                              {entry.distanceMeters !== null && entry.distanceMeters !== undefined
+                                ? ` (${formatDistanceMeters(entry.distanceMeters)})`
+                                : ""}
+                            </div>
+                            {entry.latitude !== null &&
+                              entry.latitude !== undefined &&
+                              entry.longitude !== null &&
+                              entry.longitude !== undefined && (
+                                <a
+                                  href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="notranslate inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#2563EB] hover:underline mt-0.5"
+                                >
+                                  <span>
+                                    {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
+                                  </span>
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                </a>
+                              )}
                           </td>
                           <td className="py-3 px-5 text-right">
                             <StatusBadge status={entry.status} />

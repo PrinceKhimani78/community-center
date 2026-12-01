@@ -224,6 +224,9 @@ export interface StaffAttendanceLogEntry {
   checkInTime: string;
   checkOutTime: string;
   geoVerified: boolean;
+  distanceMeters?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
   status: "Present" | "Late" | "Absent";
 }
 

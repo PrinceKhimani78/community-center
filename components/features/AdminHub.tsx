@@ -28,6 +28,7 @@ import {
   KeyRound,
   Search,
   ExternalLink,
+  Crosshair,
 } from "lucide-react";
 import {
   useDashboard,
@@ -39,6 +40,7 @@ import TabBar, { TabItem } from "@/components/common/TabBar";
 import StatusBadge from "@/components/common/StatusBadge";
 import ApprovalDetailModal from "@/components/features/ApprovalDetailModal";
 import NumericInput from "@/components/common/NumericInput";
+import { calculateDistanceMeters, formatDistanceMeters } from "@/lib/utils/geofence";
 
 export type AdminTab = "settings" | "approvals" | "reports" | "users" | "audit";
 
@@ -65,6 +67,51 @@ function SettingsEditor({
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deviceGps, setDeviceGps] = useState<{
+    status: "idle" | "checking" | "ready" | "error";
+    lat: number | null;
+    lon: number | null;
+    accuracy: number | null;
+    message?: string;
+  }>({ status: "idle", lat: null, lon: null, accuracy: null });
+
+  const readDeviceGps = () => {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
+      setDeviceGps({
+        status: "error",
+        lat: null,
+        lon: null,
+        accuracy: null,
+        message: "Browser GPS unavailable on this device.",
+      });
+      return;
+    }
+    setDeviceGps((prev) => ({ ...prev, status: "checking", message: undefined }));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDeviceGps({
+          status: "ready",
+          lat: Number(pos.coords.latitude.toFixed(7)),
+          lon: Number(pos.coords.longitude.toFixed(7)),
+          accuracy: Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null,
+        });
+      },
+      () => {
+        setDeviceGps({
+          status: "error",
+          lat: null,
+          lon: null,
+          accuracy: null,
+          message: "Enable browser location permission to view your current GPS coordinates.",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
+    );
+  };
+
+  useEffect(() => {
+    readDeviceGps();
+  }, []);
 
   // Sync hydrated / server-updated settings into the form whenever the user has not edited fields locally
   useEffect(() => {
@@ -289,6 +336,107 @@ function SettingsEditor({
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
               />
+            </div>
+          </div>
+
+          {/* Live Device GPS Coordinates & Centre Coordinate Readout */}
+          <div className="rounded-xl bg-[#FAF7F2] border border-[#E5D9BF] p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#0B2A5B]">
+                <Crosshair className="w-3.5 h-3.5 text-[#C9971C]" />
+                <span>Your Current Device GPS Coordinates</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={readDeviceGps}
+                  disabled={deviceGps.status === "checking"}
+                  className="text-[11.5px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer disabled:opacity-60"
+                >
+                  {deviceGps.status === "checking" ? "Reading GPS..." : "Refresh GPS"}
+                </button>
+                {deviceGps.status === "ready" && deviceGps.lat !== null && deviceGps.lon !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedNotice(false);
+                      setDraft((p) => ({
+                        ...p,
+                        geofenceLatitude: deviceGps.lat!,
+                        geofenceLongitude: deviceGps.lon!,
+                      }));
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#0B2A5B] text-white text-[11px] font-bold hover:bg-[#071D44] cursor-pointer"
+                  >
+                    Use Current Location as Centre
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {deviceGps.status === "ready" && deviceGps.lat !== null && deviceGps.lon !== null ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
+                <div className="rounded-lg bg-white border border-[#EFE4CC] px-2.5 py-1.5">
+                  <span className="text-[#5B6474] font-medium">Latitude: </span>
+                  <span className="notranslate font-mono font-bold text-[#0B2A5B]">
+                    {deviceGps.lat.toFixed(6)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-white border border-[#EFE4CC] px-2.5 py-1.5">
+                  <span className="text-[#5B6474] font-medium">Longitude: </span>
+                  <span className="notranslate font-mono font-bold text-[#0B2A5B]">
+                    {deviceGps.lon.toFixed(6)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-white border border-[#EFE4CC] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[#5B6474] font-medium truncate">
+                    Dist:{" "}
+                    <strong className="text-[#0B2A5B]">
+                      {formatDistanceMeters(
+                        calculateDistanceMeters(
+                          deviceGps.lat,
+                          deviceGps.lon,
+                          Number(draft.geofenceLatitude || 0),
+                          Number(draft.geofenceLongitude || 0)
+                        )
+                      )}
+                    </strong>
+                    {deviceGps.accuracy !== null ? ` (±${deviceGps.accuracy}m)` : ""}
+                  </span>
+                  <a
+                    href={`https://maps.google.com/?q=${deviceGps.lat},${deviceGps.lon}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#2563EB] font-bold hover:underline shrink-0"
+                  >
+                    Map
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11.5px] font-medium text-[#5B6474]">
+                {deviceGps.status === "checking"
+                  ? "Fetching your device latitude and longitude..."
+                  : deviceGps.message || "Tap Refresh GPS to detect your current latitude & longitude."}
+              </p>
+            )}
+
+            <div className="text-[11.5px] text-[#5B6474] flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-[#EFE4CC]">
+              <span>
+                Configured Centre:{" "}
+                <strong className="notranslate font-mono text-[#0B2A5B]">
+                  {Number(draft.geofenceLatitude || 0).toFixed(6)}, {Number(draft.geofenceLongitude || 0).toFixed(6)}
+                </strong>
+              </span>
+              <a
+                href={`https://maps.google.com/?q=${draft.geofenceLatitude},${draft.geofenceLongitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[11.5px] font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Open Centre in Maps</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           </div>
 

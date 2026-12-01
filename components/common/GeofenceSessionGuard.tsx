@@ -21,6 +21,8 @@ interface OutOfPremisesState {
   outSince: number;
   kind: OutKind;
   distanceMeters: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 function formatCountdown(ms: number): string {
@@ -50,7 +52,10 @@ export default function GeofenceSessionGuard() {
   outStateRef.current = outState;
 
   const performAutoLogout = useCallback(
-    async (distanceMeters: number | null) => {
+    async (
+      distanceMeters: number | null,
+      coords?: { latitude?: number | null; longitude?: number | null }
+    ) => {
       if (loggingOutRef.current) return;
       loggingOutRef.current = true;
       clearGeofenceOutState(userId);
@@ -63,6 +68,9 @@ export default function GeofenceSessionGuard() {
               reason: "geofence_timeout",
               distanceMeters,
               radiusMeters,
+              ...(coords?.latitude != null && coords?.longitude != null
+                ? { latitude: coords.latitude, longitude: coords.longitude }
+                : {}),
             }),
           }),
           new Promise((resolve) => setTimeout(resolve, 4000)),
@@ -100,7 +108,11 @@ export default function GeofenceSessionGuard() {
   );
 
   const markOutside = useCallback(
-    (kind: OutKind, distanceMeters: number | null) => {
+    (
+      kind: OutKind,
+      distanceMeters: number | null,
+      coords?: { latitude?: number | null; longitude?: number | null }
+    ) => {
       const existingOutSince = outStateRef.current?.outSince ?? readStoredOutSince();
       const outSince = existingOutSince ?? Date.now();
       if (!existingOutSince) {
@@ -112,11 +124,17 @@ export default function GeofenceSessionGuard() {
 
       const elapsed = Date.now() - outSince;
       if (elapsed >= GEOFENCE_LOGOUT_GRACE_MS) {
-        void performAutoLogout(distanceMeters);
+        void performAutoLogout(distanceMeters, coords);
         return;
       }
 
-      setOutState({ outSince, kind, distanceMeters });
+      setOutState({
+        outSince,
+        kind,
+        distanceMeters,
+        latitude: coords?.latitude ?? null,
+        longitude: coords?.longitude ?? null,
+      });
       setNowMs(Date.now());
     },
     [performAutoLogout, readStoredOutSince, writeStoredOutSince]
@@ -142,7 +160,7 @@ export default function GeofenceSessionGuard() {
       if (isWithinGeofence(dist, radiusMeters)) {
         markInside();
       } else {
-        markOutside("outside", dist);
+        markOutside("outside", dist, { latitude: lat, longitude: lon });
       }
     },
     [markInside, markOutside, radiusMeters, targetLat, targetLon]
@@ -237,7 +255,10 @@ export default function GeofenceSessionGuard() {
       if (document.visibilityState === "visible") {
         const storedNow = readStoredOutSince();
         if (storedNow && Date.now() - storedNow >= GEOFENCE_LOGOUT_GRACE_MS) {
-          void performAutoLogout(outStateRef.current?.distanceMeters ?? null);
+          void performAutoLogout(outStateRef.current?.distanceMeters ?? null, {
+            latitude: outStateRef.current?.latitude,
+            longitude: outStateRef.current?.longitude,
+          });
           return;
         }
         checkLocationOnce(false);
@@ -272,7 +293,10 @@ export default function GeofenceSessionGuard() {
       const now = Date.now();
       setNowMs(now);
       if (now - outState.outSince >= GEOFENCE_LOGOUT_GRACE_MS) {
-        void performAutoLogout(outState.distanceMeters);
+        void performAutoLogout(outState.distanceMeters, {
+          latitude: outState.latitude,
+          longitude: outState.longitude,
+        });
       }
     }, 1000);
     return () => window.clearInterval(tick);
@@ -430,7 +454,12 @@ export default function GeofenceSessionGuard() {
 
               <button
                 type="button"
-                onClick={() => void performAutoLogout(outState.distanceMeters)}
+                onClick={() =>
+                  void performAutoLogout(outState.distanceMeters, {
+                    latitude: outState.latitude,
+                    longitude: outState.longitude,
+                  })
+                }
                 className="w-full py-1.5 text-[12px] font-semibold text-[#5B6474] hover:text-[#991B1B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
