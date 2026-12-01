@@ -38,6 +38,7 @@ import PageShell from "@/components/common/PageShell";
 import TabBar, { TabItem } from "@/components/common/TabBar";
 import StatusBadge from "@/components/common/StatusBadge";
 import ApprovalDetailModal from "@/components/features/ApprovalDetailModal";
+import NumericInput from "@/components/common/NumericInput";
 
 export type AdminTab = "settings" | "approvals" | "reports" | "users" | "audit";
 
@@ -86,7 +87,16 @@ function SettingsEditor({
     setSaveError(null);
     setSavedNotice(false);
     try {
-      const ok = await onSave(draft);
+      const normalizedDraft: SystemSettingsState = {
+        ...draft,
+        maxUploadSizeMb: Math.min(50, Math.max(1, draft.maxUploadSizeMb || 5)),
+        geofenceRadiusMeters: Math.max(1, draft.geofenceRadiusMeters || 200),
+        baseRentPerFloor: Math.max(0, draft.baseRentPerFloor || 0),
+        acSurchargePerFloor: Math.max(0, draft.acSurchargePerFloor || 0),
+        defaultSecurityDeposit: Math.max(0, draft.defaultSecurityDeposit || 0),
+        electricityRatePerUnit: Math.max(0, draft.electricityRatePerUnit ?? 15),
+      };
+      const ok = await onSave(normalizedDraft);
       if (ok) {
         setIsDirty(false);
         setSavedNotice(true);
@@ -193,16 +203,17 @@ function SettingsEditor({
                 <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                   Max Upload Size (MB)
                 </label>
-                <input aria-label="Max Upload Size (MB)"
-                  type="number"
+                <NumericInput
+                  aria-label="Max Upload Size (MB)"
                   min={1}
                   max={50}
+                  emptyFallback={5}
                   value={draft.maxUploadSizeMb ?? 5}
-                  onChange={(e) => {
+                  onValueChange={(val) => {
                     setSavedNotice(false);
                     setDraft((p) => ({
                       ...p,
-                      maxUploadSizeMb: Math.max(1, Number(e.target.value) || 5),
+                      maxUploadSizeMb: val,
                     }));
                   }}
                   className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -224,15 +235,17 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Latitude
               </label>
-              <input aria-label="Latitude"
-                type="number"
-                step="0.0000001"
+              <NumericInput
+                aria-label="Latitude"
+                allowDecimal
+                allowNegative
+                emptyFallback={0}
                 value={draft.geofenceLatitude}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    geofenceLatitude: Number(e.target.value) || 0,
+                    geofenceLatitude: val,
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -242,15 +255,17 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Longitude
               </label>
-              <input aria-label="Longitude"
-                type="number"
-                step="0.0000001"
+              <NumericInput
+                aria-label="Longitude"
+                allowDecimal
+                allowNegative
+                emptyFallback={0}
                 value={draft.geofenceLongitude}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    geofenceLongitude: Number(e.target.value) || 0,
+                    geofenceLongitude: val,
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -260,16 +275,16 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Radius (meters)
               </label>
-              <input aria-label="Radius (meters)"
-                type="number"
-                min={20}
-                max={5000}
+              <NumericInput
+                aria-label="Radius (meters)"
+                min={1}
+                emptyFallback={200}
                 value={draft.geofenceRadiusMeters}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    geofenceRadiusMeters: Math.max(20, Number(e.target.value) || 200),
+                    geofenceRadiusMeters: val,
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -322,15 +337,16 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Base Hall Rent / Floor (₹)
               </label>
-              <input aria-label="Base Hall Rent / Floor (₹)"
-                type="number"
+              <NumericInput
+                aria-label="Base Hall Rent / Floor (₹)"
                 min={0}
+                emptyFallback={0}
                 value={draft.baseRentPerFloor}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    baseRentPerFloor: Math.max(0, Number(e.target.value) || 0),
+                    baseRentPerFloor: Math.max(0, val),
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -340,15 +356,16 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 A.C. Charges / Floor (₹)
               </label>
-              <input aria-label="A.C. Charges / Floor (₹)"
-                type="number"
+              <NumericInput
+                aria-label="A.C. Charges / Floor (₹)"
                 min={0}
+                emptyFallback={0}
                 value={draft.acSurchargePerFloor}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    acSurchargePerFloor: Math.max(0, Number(e.target.value) || 0),
+                    acSurchargePerFloor: Math.max(0, val),
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -358,15 +375,16 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Default Security Deposit (₹)
               </label>
-              <input aria-label="Default Security Deposit (₹)"
-                type="number"
+              <NumericInput
+                aria-label="Default Security Deposit (₹)"
                 min={0}
+                emptyFallback={0}
                 value={draft.defaultSecurityDeposit}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    defaultSecurityDeposit: Math.max(0, Number(e.target.value) || 0),
+                    defaultSecurityDeposit: Math.max(0, val),
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -376,16 +394,17 @@ function SettingsEditor({
               <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                 Electricity Rate (₹ / unit)
               </label>
-              <input aria-label="Electricity Rate (₹ / unit)"
-                type="number"
+              <NumericInput
+                aria-label="Electricity Rate (₹ / unit)"
                 min={0}
-                step="0.5"
+                allowDecimal
+                emptyFallback={0}
                 value={draft.electricityRatePerUnit ?? 15}
-                onChange={(e) => {
+                onValueChange={(val) => {
                   setSavedNotice(false);
                   setDraft((p) => ({
                     ...p,
-                    electricityRatePerUnit: Math.max(0, Number(e.target.value) || 0),
+                    electricityRatePerUnit: Math.max(0, val),
                   }));
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -584,978 +603,498 @@ export default function AdminHub({
     const cleanId = newUserId.trim().toLowerCase().replace(/\s+/g, "");
     const cleanPassword = newPassword.trim();
 
-      if (!cleanName || !cleanId || !cleanPassword) {
-        setUserFormError("Please enter Name, User ID, and Password.");
-        return;
-      }
-      if (cleanPassword.length < 6) {
-        setUserFormError("Password must be at least 6 characters.");
-        return;
-      }
-      if (users.some((u) => u.userId.toLowerCase() === cleanId)) {
-        setUserFormError(`User ID "${cleanId}" already exists.`);
-        return;
-      }
+    if (!cleanName || !cleanId || !cleanPassword) {
+      setUserFormError("Please enter Name, User ID, and Password.");
+      return;
+    }
+    if (cleanPassword.length < 6) {
+      setUserFormError("Password must be at least 6 characters.");
+      return;
+    }
+    if (users.some((u) => u.userId.toLowerCase() === cleanId)) {
+      setUserFormError(`User ID "${cleanId}" already exists.`);
+      return;
+    }
 
-      addUser({ name: cleanName, userId: cleanId, role: newRole, password: cleanPassword });
-      setNewName("");
-      setNewUserId("");
-      setNewPassword("");
-      setShowNewPassword(false);
-      setNewRole("Manager");
-      setUserFormError(null);
-      setShowAddUser(false);
-    };
+    addUser({ name: cleanName, userId: cleanId, role: newRole, password: cleanPassword });
+    setNewName("");
+    setNewUserId("");
+    setNewPassword("");
+    setShowNewPassword(false);
+    setNewRole("Manager");
+    setUserFormError(null);
+    setShowAddUser(false);
+  };
 
-    const openEditUserModal = (user: SystemUser) => {
-      setEditingUser(user);
-      setEditName(user.name);
-      setEditUserId(user.userId);
-      setEditRole(user.role);
-      setEditPassword(user.password || "");
-      setShowEditPassword(false);
-      setEditActive(user.active);
-      setEditUserError(null);
-    };
+  const openEditUserModal = (user: SystemUser) => {
+    setEditingUser(user);
+    setEditName(user.name);
+    setEditUserId(user.userId);
+    setEditRole(user.role);
+    setEditPassword(user.password || "");
+    setShowEditPassword(false);
+    setEditActive(user.active);
+    setEditUserError(null);
+  };
 
-    const handleSaveEditUser = (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!editingUser) return;
+  const handleSaveEditUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
 
-      const cleanName = editName.trim();
-      const cleanId = editUserId.trim().toLowerCase().replace(/\s+/g, "");
-      const cleanPassword = editPassword.trim();
+    const cleanName = editName.trim();
+    const cleanId = editUserId.trim().toLowerCase().replace(/\s+/g, "");
+    const cleanPassword = editPassword.trim();
 
-      if (!cleanName || !cleanId) {
-        setEditUserError("Name and User ID are required.");
-        return;
-      }
-      if (cleanPassword && cleanPassword.length < 6) {
-        setEditUserError("Password must be at least 6 characters.");
-        return;
-      }
-      if (users.some((u) => u.id !== editingUser.id && u.userId.toLowerCase() === cleanId)) {
-        setEditUserError(`User ID "${cleanId}" is already used by another account.`);
-        return;
-      }
+    if (!cleanName || !cleanId) {
+      setEditUserError("Name and User ID are required.");
+      return;
+    }
+    if (cleanPassword && cleanPassword.length < 6) {
+      setEditUserError("Password must be at least 6 characters.");
+      return;
+    }
+    if (users.some((u) => u.id !== editingUser.id && u.userId.toLowerCase() === cleanId)) {
+      setEditUserError(`User ID "${cleanId}" is already used by another account.`);
+      return;
+    }
 
-      updateUser(editingUser.id, {
-        name: cleanName,
-        userId: cleanId,
-        role: editRole,
-        active: editActive,
-        ...(cleanPassword ? { password: cleanPassword } : {}),
-      });
-      setEditingUser(null);
-    };
+    updateUser(editingUser.id, {
+      name: cleanName,
+      userId: cleanId,
+      role: editRole,
+      active: editActive,
+      ...(cleanPassword ? { password: cleanPassword } : {}),
+    });
+    setEditingUser(null);
+  };
 
-    const handleExportCSV = () => {
-      const rows = [
-        ["Receipt", "Event", "Applicant", "Hall", "Date", "Rent", "Paid", "Status"],
-        ...bookings.map((b) => [
-          b.receiptNo,
-          b.eventTitle,
-          b.applicantName,
-          b.hall,
-          b.dateLabel,
-          String(b.rent),
-          String(b.paid),
-          b.status,
-        ]),
-      ];
-      const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "community-centre-bookings.csv";
-      link.click();
-      URL.revokeObjectURL(url);
-    };
+  const handleExportCSV = () => {
+    const rows = [
+      ["Receipt", "Event", "Applicant", "Hall", "Date", "Rent", "Paid", "Status"],
+      ...bookings.map((b) => [
+        b.receiptNo,
+        b.eventTitle,
+        b.applicantName,
+        b.hall,
+        b.dateLabel,
+        String(b.rent),
+        String(b.paid),
+        b.status,
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "community-centre-bookings.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
-    return (
-      <PageShell title={title} subtitle={subtitle}>
-        <div className="no-print">
-          <TabBar tabs={tabs} activeTab={activeTab} onChange={setActiveTab} ariaLabel="Admin tabs" />
-        </div>
+  return (
+    <PageShell title={title} subtitle={subtitle}>
+      <div className="no-print">
+        <TabBar tabs={tabs} activeTab={activeTab} onChange={setActiveTab} ariaLabel="Admin tabs" />
+      </div>
 
-        <div key={activeTab} className="animate-tab-enter">
-          {activeTab === "settings" && (
-            <SettingsEditor
-              key={settingsVersion}
-              systemSettings={systemSettings}
-              onSave={(next) => updateSystemSettings(next)}
-              onReset={async () => {
-                await resetSystemSettings();
-                setSettingsVersion((v) => v + 1);
-              }}
-            />
-          )}
+      <div key={activeTab} className="animate-tab-enter">
+        {activeTab === "settings" && (
+          <SettingsEditor
+            key={settingsVersion}
+            systemSettings={systemSettings}
+            onSave={(next) => updateSystemSettings(next)}
+            onReset={async () => {
+              await resetSystemSettings();
+              setSettingsVersion((v) => v + 1);
+            }}
+          />
+        )}
 
-          {activeTab === "approvals" && (() => {
-            const matchesApprovalFilter = (item: ApprovalItem) => {
-              if (approvalTypeFilter === "All") return true;
-              if (approvalTypeFilter === "Bookings") {
-                return ["Booking", "Free Hall Use", "Booking Cancellation"].includes(item.type);
-              }
-              if (approvalTypeFilter === "Payments") {
-                return ["Record Payment", "Expense"].includes(item.type);
-              }
-              if (approvalTypeFilter === "Refunds") {
-                return item.type === "Deposit Refund";
-              }
-              if (approvalTypeFilter === "Maintenance") {
-                return ["Repair Cost", "Hall Block"].includes(item.type);
-              }
-              return ["User Access", "Password Reset", "Customer Edit", "Attendance Override"].includes(
-                item.type
-              );
-            };
+        {activeTab === "approvals" && (() => {
+          const matchesApprovalFilter = (item: ApprovalItem) => {
+            if (approvalTypeFilter === "All") return true;
+            if (approvalTypeFilter === "Bookings") {
+              return ["Booking", "Free Hall Use", "Booking Cancellation"].includes(item.type);
+            }
+            if (approvalTypeFilter === "Payments") {
+              return ["Record Payment", "Expense"].includes(item.type);
+            }
+            if (approvalTypeFilter === "Refunds") {
+              return item.type === "Deposit Refund";
+            }
+            if (approvalTypeFilter === "Maintenance") {
+              return ["Repair Cost", "Hall Block"].includes(item.type);
+            }
+            return ["User Access", "Password Reset", "Customer Edit", "Attendance Override"].includes(
+              item.type
+            );
+          };
 
-            const filteredApprovals = approvals.filter(matchesApprovalFilter);
-            const pendingList = filteredApprovals.filter((a) => a.status === "Pending");
-            const decidedList = filteredApprovals.filter((a) => a.status !== "Pending");
+          const filteredApprovals = approvals.filter(matchesApprovalFilter);
+          const pendingList = filteredApprovals.filter((a) => a.status === "Pending");
+          const decidedList = filteredApprovals.filter((a) => a.status !== "Pending");
 
-            const renderApprovalCard = (item: ApprovalItem) => (
-              <div
-                key={item.id}
-                onClick={() => setSelectedApprovalId(item.id)}
-                className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] transition-colors p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
-                      {item.type}
-                    </span>
-                    <h3 className="font-bold text-[#0B2A5B] text-[15.5px]">{item.title}</h3>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <p className="text-[13px] text-[#5B6474]">{item.detail}</p>
-                  <p className="text-[13px] font-bold text-[#0B2A5B]">
-                    Amount: {item.amountLabel} · Requested by {item.requester}
-                    <span className="ml-2 text-[12px] font-semibold text-[#8A6200] underline-offset-2 hover:underline">
-                      View details →
-                    </span>
-                  </p>
-                  {item.adminNote && (
-                    <p className="text-[12px] text-[#1D4ED8] font-medium">
-                      Admin Note: {item.adminNote}
-                    </p>
-                  )}
+          const renderApprovalCard = (item: ApprovalItem) => (
+            <div
+              key={item.id}
+              onClick={() => setSelectedApprovalId(item.id)}
+              className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] hover:border-[#E2B544] transition-colors p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+            >
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
+                    {item.type}
+                  </span>
+                  <h3 className="font-bold text-[#0B2A5B] text-[15.5px]">{item.title}</h3>
+                  <StatusBadge status={item.status} />
                 </div>
+                <p className="text-[13px] text-[#5B6474]">{item.detail}</p>
+                <p className="text-[13px] font-bold text-[#0B2A5B]">
+                  Amount: {item.amountLabel} · Requested by {item.requester}
+                  <span className="ml-2 text-[12px] font-semibold text-[#8A6200] underline-offset-2 hover:underline">
+                    View details →
+                  </span>
+                </p>
+                {item.adminNote && (
+                  <p className="text-[12px] text-[#1D4ED8] font-medium">
+                    Admin Note: {item.adminNote}
+                  </p>
+                )}
+              </div>
 
-                <div
-                  className="flex flex-wrap items-center gap-2 shrink-0"
-                  onClick={(e) => e.stopPropagation()}
+              <div
+                className="flex flex-wrap items-center gap-2 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedApprovalId(item.id)}
+                  style={{ minHeight: "42px" }}
+                  className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#E2B544]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedApprovalId(item.id)}
-                    style={{ minHeight: "42px" }}
-                    className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#E2B544]"
-                  >
-                    <Eye className="w-4 h-4 text-[#C9971C]" />
-                    <span>Details</span>
-                  </button>
+                  <Eye className="w-4 h-4 text-[#C9971C]" />
+                  <span>Details</span>
+                </button>
 
-                  {item.status === "Pending" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => decideApproval(item.id, "Approved")}
-                        style={{ minHeight: "42px" }}
-                        className="interactive-btn px-4 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => decideApproval(item.id, "Rejected")}
-                        style={{ minHeight: "42px" }}
-                        className="interactive-btn px-4 py-2 rounded-xl bg-white border border-red-300 text-[#C62828] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reject</span>
-                      </button>
-                    </>
-                  )}
+                {item.status === "Pending" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => decideApproval(item.id, "Approved")}
+                      style={{ minHeight: "42px" }}
+                      className="interactive-btn px-4 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => decideApproval(item.id, "Rejected")}
+                      style={{ minHeight: "42px" }}
+                      className="interactive-btn px-4 py-2 rounded-xl bg-white border border-red-300 text-[#C62828] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Reject</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+
+          return (
+            <div className="space-y-5">
+              {/* Approval Type Filter Tabs */}
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["All", "All"],
+                    ["Bookings", "Bookings"],
+                    ["Payments", "Payments & Expenses"],
+                    ["Refunds", "Deposit Refunds"],
+                    ["Maintenance", "Maintenance"],
+                    ["Users", "Users & Access"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setApprovalTypeFilter(key)}
+                    className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold border cursor-pointer transition-colors ${approvalTypeFilter === key
+                      ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                      : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                      }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Pending Requests */}
+              <div className="space-y-3">
+                <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#0B2A5B]">
+                  Pending Requests ({pendingList.length})
+                </h2>
+                {pendingList.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13.5px] text-[#5B6474]">
+                    No pending approval requests in this category.
+                  </div>
+                ) : (
+                  pendingList.map(renderApprovalCard)
+                )}
+              </div>
+
+              {/* Recent Decisions */}
+              {decidedList.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#5B6474]">
+                    Recent Decisions ({decidedList.length})
+                  </h2>
+                  {decidedList.map(renderApprovalCard)}
+                </div>
+              )}
+
+              <ApprovalDetailModal
+                item={selectedApproval}
+                onClose={() => setSelectedApprovalId(null)}
+                onDecide={decideApproval}
+                bookings={bookings}
+                payments={payments}
+                expenses={expenses}
+                refunds={refunds}
+                tickets={tickets}
+                applicants={applicants}
+                users={users}
+                staffAttendanceLogs={staffAttendanceLogs}
+              />
+            </div>
+          );
+        })()}
+
+        {activeTab === "reports" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
+                <div className="text-[12.5px] text-[#5B6474] font-semibold">Total Bookings</div>
+                <div className="text-[28px] font-extrabold text-[#0B2A5B] mt-1">
+                  {bookings.length}
                 </div>
               </div>
-            );
+              <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
+                <div className="text-[12.5px] text-[#5B6474] font-semibold">Money Collected</div>
+                <div className="text-[28px] font-extrabold text-[#15803D] mt-1">
+                  ₹{totalCollected.toLocaleString("en-IN")}
+                </div>
+              </div>
+              <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
+                <div className="text-[12.5px] text-[#5B6474] font-semibold">Total Expenses</div>
+                <div className="text-[28px] font-extrabold text-[#C62828] mt-1">
+                  ₹{totalExpenses.toLocaleString("en-IN")}
+                </div>
+              </div>
+            </div>
 
-            return (
-              <div className="space-y-5">
-                {/* Approval Type Filter Tabs */}
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["All", "All"],
-                      ["Bookings", "Bookings"],
-                      ["Payments", "Payments & Expenses"],
-                      ["Refunds", "Deposit Refunds"],
-                      ["Maintenance", "Maintenance"],
-                      ["Users", "Users & Access"],
-                    ] as const
-                  ).map(([key, label]) => (
+            <div className="bg-white rounded-2xl border border-[#EFE4CC] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex gap-2">
+                  {(["Bookings", "Money"] as const).map((cat) => (
                     <button
-                      key={key}
+                      key={cat}
                       type="button"
-                      onClick={() => setApprovalTypeFilter(key)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold border cursor-pointer transition-colors ${
-                        approvalTypeFilter === key
-                          ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
-                          : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
-                      }`}
+                      onClick={() => setReportCategory(cat)}
+                      className={`px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer ${reportCategory === cat
+                        ? "bg-[#0B2A5B] text-white"
+                        : "bg-[#FAF5EB] text-[#0B2A5B] border border-[#EFE4CC]"
+                        }`}
                     >
-                      {label}
+                      {cat} Summary
                     </button>
                   ))}
                 </div>
 
-                {/* Pending Requests */}
-                <div className="space-y-3">
-                  <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#0B2A5B]">
-                    Pending Requests ({pendingList.length})
-                  </h2>
-                  {pendingList.length === 0 ? (
-                    <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13.5px] text-[#5B6474]">
-                      No pending approval requests in this category.
-                    </div>
-                  ) : (
-                    pendingList.map(renderApprovalCard)
-                  )}
-                </div>
-
-                {/* Recent Decisions */}
-                {decidedList.length > 0 && (
-                  <div className="space-y-3 pt-2">
-                    <h2 className="text-[14px] font-extrabold uppercase tracking-wide text-[#5B6474]">
-                      Recent Decisions ({decidedList.length})
-                    </h2>
-                    {decidedList.map(renderApprovalCard)}
-                  </div>
-                )}
-
-                <ApprovalDetailModal
-                  item={selectedApproval}
-                  onClose={() => setSelectedApprovalId(null)}
-                  onDecide={decideApproval}
-                  bookings={bookings}
-                  payments={payments}
-                  expenses={expenses}
-                  refunds={refunds}
-                  tickets={tickets}
-                  applicants={applicants}
-                  users={users}
-                  staffAttendanceLogs={staffAttendanceLogs}
-                />
-              </div>
-            );
-          })()}
-
-          {activeTab === "reports" && (
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
-                  <div className="text-[12.5px] text-[#5B6474] font-semibold">Total Bookings</div>
-                  <div className="text-[28px] font-extrabold text-[#0B2A5B] mt-1">
-                    {bookings.length}
-                  </div>
-                </div>
-                <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
-                  <div className="text-[12.5px] text-[#5B6474] font-semibold">Money Collected</div>
-                  <div className="text-[28px] font-extrabold text-[#15803D] mt-1">
-                    ₹{totalCollected.toLocaleString("en-IN")}
-                  </div>
-                </div>
-                <div className="interactive-card bg-white rounded-2xl border border-[#EFE4CC] p-5">
-                  <div className="text-[12.5px] text-[#5B6474] font-semibold">Total Expenses</div>
-                  <div className="text-[28px] font-extrabold text-[#C62828] mt-1">
-                    ₹{totalExpenses.toLocaleString("en-IN")}
-                  </div>
+                <div className="no-print flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    style={{ minHeight: "40px" }}
+                    className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Print / PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportCSV}
+                    style={{ minHeight: "40px" }}
+                    className="interactive-btn px-3.5 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Excel CSV</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#EFE4CC] p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-2">
-                    {(["Bookings", "Money"] as const).map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setReportCategory(cat)}
-                        className={`px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer ${reportCategory === cat
-                            ? "bg-[#0B2A5B] text-white"
-                            : "bg-[#FAF5EB] text-[#0B2A5B] border border-[#EFE4CC]"
-                          }`}
-                      >
-                        {cat} Summary
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="no-print flex gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      style={{ minHeight: "40px" }}
-                      className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              {reportCategory === "Bookings" ? (
+                <div className="space-y-2.5">
+                  {bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] flex flex-wrap justify-between gap-2 text-[13.5px]"
                     >
-                      <Printer className="w-4 h-4" />
-                      <span>Print / PDF</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportCSV}
-                      style={{ minHeight: "40px" }}
-                      className="interactive-btn px-3.5 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      <span>
+                        <strong>#{b.receiptNo}</strong> · {b.eventTitle} ({b.applicantName})
+                      </span>
+                      <span className="font-bold text-[#0B2A5B]">
+                        Paid ₹{b.paid.toLocaleString("en-IN")} / ₹
+                        {(b.rent + b.deposit).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {payments.map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] flex flex-wrap justify-between gap-2 text-[13.5px]"
                     >
-                      <Download className="w-4 h-4" />
-                      <span>Download Excel CSV</span>
-                    </button>
-                  </div>
+                      <span>
+                        <strong>{p.receiptNo}</strong> · {p.applicantName} ({p.mode})
+                      </span>
+                      <span className="font-bold text-[#15803D]">
+                        ₹{p.amount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-
-                {reportCategory === "Bookings" ? (
-                  <div className="space-y-2.5">
-                    {bookings.map((b) => (
-                      <div
-                        key={b.id}
-                        className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] flex flex-wrap justify-between gap-2 text-[13.5px]"
-                      >
-                        <span>
-                          <strong>#{b.receiptNo}</strong> · {b.eventTitle} ({b.applicantName})
-                        </span>
-                        <span className="font-bold text-[#0B2A5B]">
-                          Paid ₹{b.paid.toLocaleString("en-IN")} / ₹
-                          {(b.rent + b.deposit).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {payments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] flex flex-wrap justify-between gap-2 text-[13.5px]"
-                      >
-                        <span>
-                          <strong>{p.receiptNo}</strong> · {p.applicantName} ({p.mode})
-                        </span>
-                        <span className="font-bold text-[#15803D]">
-                          ₹{p.amount.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "users" && (
-            <div className="space-y-4">
-              {/* Users Toolbar: Role Filter + Add User CTA */}
-              <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(["All", ...ROLE_OPTIONS] as const).map((r) => {
-                    const active = roleFilter === r;
-                    const count = r === "All" ? users.length : users.filter((u) => u.role === r).length;
-                    return (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setRoleFilter(r)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold cursor-pointer border transition-all ${active
-                            ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
-                            : "bg-[#FAF7F2] text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
-                          }`}
-                      >
-                        <span>{r}</span>
-                        <span
-                          className={`px-1.5 py-0.2 rounded-full text-[10.5px] ${active ? "bg-[#E2B544] text-[#041535]" : "bg-white text-[#0B2A5B]"
-                            }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUserFormError(null);
-                    setShowAddUser((prev) => !prev);
-                  }}
-                  style={{ minHeight: "40px" }}
-                  className="interactive-btn px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <UserPlus className="w-4 h-4 text-[#F4CF6A]" />
-                  <span>{showAddUser ? "Cancel" : "Add User"}</span>
-                </button>
-              </div>
-
-              {/* Add User Form */}
-              {showAddUser && (
-                <form
-                  onSubmit={handleAddUser}
-                  className="bg-white rounded-2xl border-2 border-[#E2B544]/60 p-5 space-y-4 shadow-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[15.5px] font-bold text-[#0B2A5B]">Add New User</h3>
-                    <span className="text-[11.5px] font-semibold text-[#5B6474]">
-                      Admin &amp; Manager roles
-                    </span>
-                  </div>
-
-                  {userFormError && (
-                    <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2 text-[12.5px] font-semibold text-[#C62828]">
-                      {userFormError}
-                    </div>
-                  )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                          Full Name *
-                        </label>
-                        <input aria-label="Full Name"
-                          type="text"
-                          value={newName}
-                          onChange={(e) => setNewName(e.target.value)}
-                          placeholder="e.g. Yusuf Patel"
-                          className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                          User ID *
-                        </label>
-                        <input aria-label="User ID"
-                          type="text"
-                          value={newUserId}
-                          onChange={(e) => setNewUserId(e.target.value)}
-                          placeholder="e.g. manager2"
-                          className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                          Password *
-                        </label>
-                        <div className="relative flex items-center">
-                          <input aria-label="Password"
-                            type={showNewPassword ? "text" : "password"}
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Min 6 characters"
-                            className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowNewPassword((prev) => !prev)}
-                            aria-label={showNewPassword ? "Hide password" : "Show password"}
-                            className="absolute right-2.5 text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
-                          >
-                            {showNewPassword ? (
-                              <EyeOff className="w-4 h-4" />
-                            ) : (
-                              <Eye className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                          Role *
-                        </label>
-                        <select
-                          value={newRole}
-                          onChange={(e) => setNewRole(e.target.value as SystemUser["role"])}
-                          aria-label="User role"
-                          className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-bold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                        >
-                          {ROLE_OPTIONS.map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAddUser(false)}
-                        className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13px] font-bold text-[#5B6474] cursor-pointer hover:bg-[#FAF7F2]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="interactive-btn px-5 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold cursor-pointer"
-                      >
-                        Save User
-                      </button>
-                    </div>
-                </form>
               )}
-
-              {/* Users List (Admin, Name, Manager & Staff) */}
-              <div className="space-y-3">
-                {visibleUsers.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[13.5px] text-[#5B6474]">
-                    No users found for this role filter.
-                  </div>
-                ) : (
-                  visibleUsers.map((u) => {
-                    const isSoleAdmin = u.role === "Admin" && activeAdminsCount <= 1;
-                    return (
-                      <div
-                        key={u.id}
-                        className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-[#0B2A5B] text-[15.5px]">{u.name}</span>
-                            <span
-                              className={`text-[11.5px] font-bold px-2.5 py-0.5 rounded-full border ${ROLE_BADGE_STYLES[u.role]
-                                }`}
-                            >
-                              {u.role}
-                            </span>
-                            {u.approvalStatus && u.approvalStatus !== "Approved" && (
-                              <span
-                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                                  u.approvalStatus === "Pending"
-                                    ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
-                                    : "bg-[#FEF2F2] text-[#C62828] border-[#FECACA]"
-                                }`}
-                              >
-                                {u.approvalStatus === "Pending" ? "Pending Admin Approval" : "Rejected"}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#5B6474]">
-                            <span>
-                              User ID: <strong className="text-[#0B2A5B]">{u.userId}</strong>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <KeyRound className="w-3.5 h-3.5 text-[#C9971C]" />
-                              <span>Password:</span>
-                              <strong className="notranslate text-[#0B2A5B]">••••••••</strong>
-                            </span>
-                            <span>Last login: {u.lastLogin}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {u.approvalStatus === "Pending" && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => decideUserApproval(u.id, "Approved")}
-                                style={{ minHeight: "44px" }}
-                                className="interactive-btn px-3.5 py-2 rounded-xl bg-[#15803D] text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Approve</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => decideUserApproval(u.id, "Rejected")}
-                                style={{ minHeight: "44px" }}
-                                className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                                <span>Reject</span>
-                              </button>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => openEditUserModal(u)}
-                            style={{ minHeight: "44px" }}
-                            className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F3E7CC]"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleUserActive(u.id)}
-                            style={{ minHeight: "44px" }}
-                            className={`interactive-btn px-3.5 py-2 rounded-xl text-[12.5px] font-bold cursor-pointer ${u.active
-                                ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
-                                : "bg-[#FEE2E2] text-[#C62828] border border-[#FECACA]"
-                              }`}
-                          >
-                            {u.active ? "Active" : "Disabled"}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={isSoleAdmin}
-                            title={
-                              isSoleAdmin
-                                ? "At least one Admin account is required"
-                                : `Remove ${u.name}`
-                            }
-                            onClick={() => setPendingDeleteUser(u)}
-                            style={{ minHeight: "44px" }}
-                            className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Remove</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Roles & Permissions Grid (Design Spec 4.22) */}
-              <div className="bg-white rounded-2xl border border-[#EFE4CC] p-5 space-y-3 shadow-2xs">
-                <div>
-                  <h2 className="text-[16px] font-bold text-[#0B2A5B]">
-                    Roles &amp; Permissions Matrix
-                  </h2>
-                  <p className="text-[12.5px] text-[#5B6474]">
-                    Admin holds full approval authority across all modules. Toggle View / Create / Edit access per role.
-                  </p>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-[12.5px]">
-                    <thead>
-                      <tr className="border-b border-[#EFE4CC] text-[#5B6474] uppercase text-[11px]">
-                        <th className="py-2 pr-3 font-bold">Module</th>
-                        {ROLE_OPTIONS.map((r) => (
-                          <th key={r} className="py-2 px-3 font-bold text-center">
-                            {r}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F5EFE0]">
-                      {PERMISSION_MODULES.map((mod) => (
-                        <tr key={mod}>
-                          <td className="py-2.5 pr-3 font-semibold text-[#0B2A5B] whitespace-nowrap">
-                            {mod}
-                          </td>
-                          {ROLE_OPTIONS.map((r) => {
-                            const perm = rolePermissions.find(
-                              (p) => p.role === r && p.module === mod
-                            );
-                            const isLockedAdmin = r === "Admin";
-                            return (
-                              <td key={r} className="py-2 px-2 text-center whitespace-nowrap">
-                                <div className="inline-flex items-center gap-2">
-                                  {(["canView", "canCreate", "canEdit"] as const).map((field) => {
-                                    const shortLabel =
-                                      field === "canView" ? "V" : field === "canCreate" ? "C" : "E";
-                                    const checked = isLockedAdmin
-                                      ? field === "canView" || mod !== "Audit Logs"
-                                      : Boolean(perm?.[field]);
-                                    return (
-                                      <label
-                                        key={field}
-                                        title={`${r} · ${mod} · ${field.replace("can", "")}`}
-                                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#5B6474] cursor-pointer"
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          disabled={isLockedAdmin}
-                                          checked={checked}
-                                          onChange={(e) =>
-                                            updateRolePermission(r, mod, field, e.target.checked)
-                                          }
-                                          className="w-3.5 h-3.5 accent-[#0B2A5B] disabled:opacity-60"
-                                        />
-                                        <span>{shortLabel}</span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeTab === "audit" && (() => {
-            const q = auditSearch.trim().toLowerCase();
-            const isAuthLog = (log: (typeof auditLogs)[number]) =>
-              log.action.startsWith("Signed in") || log.action.startsWith("Signed out");
-            const authLogs = auditLogs.filter(isAuthLog);
-            const loginCount = authLogs.filter((l) => l.action.startsWith("Signed in")).length;
-            const logoutCount = authLogs.filter((l) => l.action.startsWith("Signed out")).length;
-
-            const filteredLogs = auditLogs.filter((log) => {
-              if (auditModuleFilter === "Logins & Logouts") {
-                if (!isAuthLog(log)) return false;
-              } else if (auditModuleFilter !== "All" && log.module !== auditModuleFilter) {
-                return false;
-              }
-              if (!q) return true;
-              return (
-                log.action.toLowerCase().includes(q) ||
-                log.detail.toLowerCase().includes(q) ||
-                log.userLabel.toLowerCase().includes(q)
-              );
-            });
-
-            const exportAuditCsv = () => {
-              const rows = [
-                ["Time", "User", "Module", "Action", "Detail"],
-                ...filteredLogs.map((l) => [l.timeLabel, l.userLabel, l.module, l.action, l.detail]),
-              ];
-              const csv = rows
-                .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
-                .join("\n");
-              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = "community-centre-audit-logs.csv";
-              link.click();
-              URL.revokeObjectURL(url);
-            };
-
-            const resolveRecordHref = (log: (typeof auditLogs)[number]): string | null => {
-              const combined = `${log.action} ${log.detail}`;
-              const bkMatch = combined.match(/#(\d{3,6})/);
-              if (bkMatch) return `/bookings/${bkMatch[1]}`;
-              if (/MC-\d{4}-\d+/i.test(combined) || log.module === "Maintenance") return "/maintenance";
-              if (log.module === "Approval") return "/approvals";
-              if (log.module === "User") return "/users";
-              if (log.module === "Attendance") return "/attendance";
-              if (log.module === "Settings") return "/settings";
-              return null;
-            };
-
-            return (
-              <div className="space-y-3.5">
-                {/* Login / Logout Summary Strip */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <div>
-                      <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Ins</div>
-                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#15803D]">{loginCount}</div>
-                    </div>
+        {activeTab === "users" && (
+          <div className="space-y-4">
+            {/* Users Toolbar: Role Filter + Add User CTA */}
+            <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["All", ...ROLE_OPTIONS] as const).map((r) => {
+                  const active = roleFilter === r;
+                  const count = r === "All" ? users.length : users.filter((u) => u.role === r).length;
+                  return (
                     <button
+                      key={r}
                       type="button"
-                      onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
+                      onClick={() => setRoleFilter(r)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold cursor-pointer border transition-all ${active
+                        ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                        : "bg-[#FAF7F2] text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                        }`}
                     >
-                      Filter →
+                      <span>{r}</span>
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10.5px] ${active ? "bg-[#E2B544] text-[#041535]" : "bg-white text-[#0B2A5B]"
+                          }`}
+                      >
+                        {count}
+                      </span>
                     </button>
-                  </div>
-                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <div>
-                      <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Outs</div>
-                      <div className="text-[18px] sm:text-[22px] font-extrabold text-[#8A6200]">{logoutCount}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setAuditModuleFilter("Logins & Logouts")}
-                      className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
-                    >
-                      Filter →
-                    </button>
-                  </div>
-                  <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
-                    <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Last Auth</div>
-                    <div className="text-[11.5px] sm:text-[13px] font-bold text-[#0B2A5B] truncate mt-0.5">
-                      {authLogs[0]
-                        ? `${authLogs[0].timeLabel}`
-                        : "None"}
-                    </div>
-                  </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setUserFormError(null);
+                  setShowAddUser((prev) => !prev);
+                }}
+                style={{ minHeight: "40px" }}
+                className="interactive-btn px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4 text-[#F4CF6A]" />
+                <span>{showAddUser ? "Cancel" : "Add User"}</span>
+              </button>
+            </div>
+
+            {/* Add User Form */}
+            {showAddUser && (
+              <form
+                onSubmit={handleAddUser}
+                className="bg-white rounded-2xl border-2 border-[#E2B544]/60 p-5 space-y-4 shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[15.5px] font-bold text-[#0B2A5B]">Add New User</h3>
+                  <span className="text-[11.5px] font-semibold text-[#5B6474]">
+                    Admin &amp; Manager roles
+                  </span>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="relative flex-1 min-w-[220px]">
-                    <Search className="w-4 h-4 text-[#5B6474] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
+                {userFormError && (
+                  <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2 text-[12.5px] font-semibold text-[#C62828]">
+                    {userFormError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div>
+                    <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                      Full Name *
+                    </label>
+                    <input aria-label="Full Name"
                       type="text"
-                      value={auditSearch}
-                      onChange={(e) => setAuditSearch(e.target.value)}
-                      placeholder="Search activity, user, or booking #..."
-                      className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13px]"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="e.g. Yusuf Patel"
+                      className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={exportAuditCsv}
-                    className="h-9 px-3.5 rounded-xl bg-[#0B2A5B] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#E2B544]" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      "All",
-                      "Logins & Logouts",
-                      "Booking",
-                      "Payment",
-                      "Maintenance",
-                      "Approval",
-                      "User",
-                      "Attendance",
-                      "Settings",
-                    ] as const
-                  ).map((mod) => (
-                    <button
-                      key={mod}
-                      type="button"
-                      onClick={() => setAuditModuleFilter(mod)}
-                      className={`px-3 py-1 rounded-full text-[12px] font-bold border cursor-pointer ${
-                        auditModuleFilter === mod
-                          ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
-                          : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
-                      }`}
-                    >
-                      {mod}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="space-y-2.5">
-                  {filteredLogs.length === 0 ? (
-                    <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13px] text-[#5B6474]">
-                      No activity logs match this filter.
-                    </div>
-                  ) : (
-                    filteredLogs.map((log) => {
-                      const href = resolveRecordHref(log);
-                      return (
-                        <div
-                          key={log.id}
-                          className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3"
-                        >
-                          <div className="space-y-0.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
-                                {log.module}
-                              </span>
-                              <span className="font-bold text-[#0B2A5B] text-[14px]">
-                                {log.action}
-                              </span>
-                            </div>
-                            <div className="text-[13px] text-[#5B6474]">{log.detail}</div>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            {href && (
-                              <Link
-                                href={href}
-                                className="tap text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
-                              >
-                                <span>Open</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </Link>
-                            )}
-                            <div className="text-right text-[12px] text-[#6B6560]">
-                              <div className="font-semibold text-[#0B2A5B]">{log.userLabel}</div>
-                              <div>{log.timeLabel}</div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-
-        {/* Edit User & Password Dialog */}
-        {editingUser && typeof document !== "undefined" && createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-user-dialog-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          >
-            <form
-              onSubmit={handleSaveEditUser}
-              className="w-full max-w-md rounded-2xl bg-white border border-[#EFE4CC] p-6 shadow-2xl space-y-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="edit-user-dialog-title" className="text-[17px] font-bold text-[#0B2A5B]">
-                    Edit User &amp; Password
-                  </h2>
-                  <p className="text-[12.5px] text-[#5B6474] mt-0.5">
-                    Update profile details, role, active access, or password.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingUser(null)}
-                  aria-label="Close dialog"
-                  className="p-1.5 rounded-lg text-[#5B6474] hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {editUserError && (
-                <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2 text-[12.5px] font-semibold text-[#C62828]">
-                  {editUserError}
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                    Full Name *
-                  </label>
-                  <input aria-label="Full Name"
-                    type="text"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                       User ID *
                     </label>
                     <input aria-label="User ID"
                       type="text"
-                      value={editUserId}
-                      onChange={(e) => setEditUserId(e.target.value)}
+                      value={newUserId}
+                      onChange={(e) => setNewUserId(e.target.value)}
+                      placeholder="e.g. manager2"
                       className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                      Password *
+                    </label>
+                    <div className="relative flex items-center">
+                      <input aria-label="Password"
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Min 6 characters"
+                        className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={showNewPassword ? "Hide password" : "Show password"}
+                        className="absolute right-2.5 text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
                       Role *
                     </label>
                     <select
-                      value={editRole}
-                      onChange={(e) => setEditRole(e.target.value as SystemUser["role"])}
-                      aria-label="Edit user role"
+                      value={newRole}
+                      onChange={(e) => setNewRole(e.target.value as SystemUser["role"])}
+                      aria-label="User role"
                       className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-bold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
                     >
                       {ROLE_OPTIONS.map((r) => (
@@ -1567,116 +1106,593 @@ export default function AdminHub({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
-                    Password
-                  </label>
-                  <div className="relative flex items-center">
-                    <input aria-label="Password"
-                      type={showEditPassword ? "text" : "password"}
-                      value={editPassword}
-                      onChange={(e) => setEditPassword(e.target.value)}
-                      placeholder="Enter new password (min 6 chars)"
-                      className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowEditPassword((prev) => !prev)}
-                      aria-label={showEditPassword ? "Hide password" : "Show password"}
-                      className="absolute right-2.5 text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddUser(false)}
+                    className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13px] font-bold text-[#5B6474] cursor-pointer hover:bg-[#FAF7F2]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="interactive-btn px-5 py-2 rounded-xl bg-[#15803D] text-white text-[13px] font-bold cursor-pointer"
+                  >
+                    Save User
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Users List (Admin, Name, Manager & Staff) */}
+            <div className="space-y-3">
+              {visibleUsers.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[13.5px] text-[#5B6474]">
+                  No users found for this role filter.
+                </div>
+              ) : (
+                visibleUsers.map((u) => {
+                  const isSoleAdmin = u.role === "Admin" && activeAdminsCount <= 1;
+                  return (
+                    <div
+                      key={u.id}
+                      className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      {showEditPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-[#0B2A5B] text-[15.5px]">{u.name}</span>
+                          <span
+                            className={`text-[11.5px] font-bold px-2.5 py-0.5 rounded-full border ${ROLE_BADGE_STYLES[u.role]
+                              }`}
+                          >
+                            {u.role}
+                          </span>
+                          {u.approvalStatus && u.approvalStatus !== "Approved" && (
+                            <span
+                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${u.approvalStatus === "Pending"
+                                ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
+                                : "bg-[#FEF2F2] text-[#C62828] border-[#FECACA]"
+                                }`}
+                            >
+                              {u.approvalStatus === "Pending" ? "Pending Admin Approval" : "Rejected"}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#5B6474]">
+                          <span>
+                            User ID: <strong className="text-[#0B2A5B]">{u.userId}</strong>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <KeyRound className="w-3.5 h-3.5 text-[#C9971C]" />
+                            <span>Password:</span>
+                            <strong className="notranslate text-[#0B2A5B]">••••••••</strong>
+                          </span>
+                          <span>Last login: {u.lastLogin}</span>
+                        </div>
+                      </div>
 
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3.5 py-2.5 cursor-pointer">
-                  <span className="text-[13px] font-semibold text-[#0B2A5B]">Account Active</span>
-                  <input
-                    type="checkbox"
-                    checked={editActive}
-                    onChange={(e) => setEditActive(e.target.checked)}
-                    className="w-4 h-4 accent-[#0B2A5B]"
-                  />
-                </label>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {u.approvalStatus === "Pending" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => decideUserApproval(u.id, "Approved")}
+                              style={{ minHeight: "44px" }}
+                              className="interactive-btn px-3.5 py-2 rounded-xl bg-[#15803D] text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Approve</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => decideUserApproval(u.id, "Rejected")}
+                              style={{ minHeight: "44px" }}
+                              className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Reject</span>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditUserModal(u)}
+                          style={{ minHeight: "44px" }}
+                          className="interactive-btn px-3.5 py-2 rounded-xl bg-[#FAF5EB] border border-[#E2B544] text-[#0B2A5B] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F3E7CC]"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleUserActive(u.id)}
+                          style={{ minHeight: "44px" }}
+                          className={`interactive-btn px-3.5 py-2 rounded-xl text-[12.5px] font-bold cursor-pointer ${u.active
+                            ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
+                            : "bg-[#FEE2E2] text-[#C62828] border border-[#FECACA]"
+                            }`}
+                        >
+                          {u.active ? "Active" : "Disabled"}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSoleAdmin}
+                          title={
+                            isSoleAdmin
+                              ? "At least one Admin account is required"
+                              : `Remove ${u.name}`
+                          }
+                          onClick={() => setPendingDeleteUser(u)}
+                          style={{ minHeight: "44px" }}
+                          className="interactive-btn px-3.5 py-2 rounded-xl bg-white border border-red-200 text-[#C62828] text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Roles & Permissions Grid (Design Spec 4.22) */}
+            <div className="bg-white rounded-2xl border border-[#EFE4CC] p-5 space-y-3 shadow-2xs">
+              <div>
+                <h2 className="text-[16px] font-bold text-[#0B2A5B]">
+                  Roles &amp; Permissions Matrix
+                </h2>
+                <p className="text-[12.5px] text-[#5B6474]">
+                  Admin holds full approval authority across all modules. Toggle View / Create / Edit access per role.
+                </p>
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13.5px] font-bold text-[#0B2A5B] cursor-pointer hover:bg-[#FAF7F2]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13.5px] font-bold cursor-pointer hover:bg-[#071D44]"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body
-        )}
-
-        {/* Confirm Remove User Dialog */}
-        {pendingDeleteUser && typeof document !== "undefined" && createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="remove-user-dialog-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          >
-            <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE4CC] p-6 shadow-2xl space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="remove-user-dialog-title" className="text-[17px] font-bold text-[#0B2A5B]">
-                    Remove User Account?
-                  </h2>
-                  <p className="text-[13px] text-[#5B6474] mt-1">
-                    <strong>{pendingDeleteUser.name}</strong> ({pendingDeleteUser.role} ·{" "}
-                    {pendingDeleteUser.userId}) will be removed from the system users list.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPendingDeleteUser(null)}
-                  aria-label="Close dialog"
-                  className="p-1.5 rounded-lg text-[#5B6474] hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setPendingDeleteUser(null)}
-                  className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13.5px] font-bold text-[#0B2A5B] cursor-pointer hover:bg-[#FAF7F2]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeUser(pendingDeleteUser.id);
-                    setPendingDeleteUser(null);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#C62828] text-white text-[13.5px] font-bold cursor-pointer hover:bg-red-700"
-                >
-                  Remove User
-                </button>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-[#EFE4CC] text-[#5B6474] uppercase text-[11px]">
+                      <th className="py-2 pr-3 font-bold">Module</th>
+                      {ROLE_OPTIONS.map((r) => (
+                        <th key={r} className="py-2 px-3 font-bold text-center">
+                          {r}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F5EFE0]">
+                    {PERMISSION_MODULES.map((mod) => (
+                      <tr key={mod}>
+                        <td className="py-2.5 pr-3 font-semibold text-[#0B2A5B] whitespace-nowrap">
+                          {mod}
+                        </td>
+                        {ROLE_OPTIONS.map((r) => {
+                          const perm = rolePermissions.find(
+                            (p) => p.role === r && p.module === mod
+                          );
+                          const isLockedAdmin = r === "Admin";
+                          return (
+                            <td key={r} className="py-2 px-2 text-center whitespace-nowrap">
+                              <div className="inline-flex items-center gap-2">
+                                {(["canView", "canCreate", "canEdit"] as const).map((field) => {
+                                  const shortLabel =
+                                    field === "canView" ? "V" : field === "canCreate" ? "C" : "E";
+                                  const checked = isLockedAdmin
+                                    ? field === "canView" || mod !== "Audit Logs"
+                                    : Boolean(perm?.[field]);
+                                  return (
+                                    <label
+                                      key={field}
+                                      title={`${r} · ${mod} · ${field.replace("can", "")}`}
+                                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#5B6474] cursor-pointer"
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        disabled={isLockedAdmin}
+                                        checked={checked}
+                                        onChange={(e) =>
+                                          updateRolePermission(r, mod, field, e.target.checked)
+                                        }
+                                        className="w-3.5 h-3.5 accent-[#0B2A5B] disabled:opacity-60"
+                                      />
+                                      <span>{shortLabel}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
-          </div>,
-          document.body
+          </div>
         )}
-      </PageShell>
-    );
-  }
+
+        {activeTab === "audit" && (() => {
+          const q = auditSearch.trim().toLowerCase();
+          const isAuthLog = (log: (typeof auditLogs)[number]) =>
+            log.action.startsWith("Signed in") || log.action.startsWith("Signed out");
+          const authLogs = auditLogs.filter(isAuthLog);
+          const loginCount = authLogs.filter((l) => l.action.startsWith("Signed in")).length;
+          const logoutCount = authLogs.filter((l) => l.action.startsWith("Signed out")).length;
+
+          const filteredLogs = auditLogs.filter((log) => {
+            if (auditModuleFilter === "Logins & Logouts") {
+              if (!isAuthLog(log)) return false;
+            } else if (auditModuleFilter !== "All" && log.module !== auditModuleFilter) {
+              return false;
+            }
+            if (!q) return true;
+            return (
+              log.action.toLowerCase().includes(q) ||
+              log.detail.toLowerCase().includes(q) ||
+              log.userLabel.toLowerCase().includes(q)
+            );
+          });
+
+          const exportAuditCsv = () => {
+            const rows = [
+              ["Time", "User", "Module", "Action", "Detail"],
+              ...filteredLogs.map((l) => [l.timeLabel, l.userLabel, l.module, l.action, l.detail]),
+            ];
+            const csv = rows
+              .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+              .join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "community-centre-audit-logs.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+          };
+
+          const resolveRecordHref = (log: (typeof auditLogs)[number]): string | null => {
+            const combined = `${log.action} ${log.detail}`;
+            const bkMatch = combined.match(/#(\d{3,6})/);
+            if (bkMatch) return `/bookings/${bkMatch[1]}`;
+            if (/MC-\d{4}-\d+/i.test(combined) || log.module === "Maintenance") return "/maintenance";
+            if (log.module === "Approval") return "/approvals";
+            if (log.module === "User") return "/users";
+            if (log.module === "Attendance") return "/attendance";
+            if (log.module === "Settings") return "/settings";
+            return null;
+          };
+
+          return (
+            <div className="space-y-3.5">
+              {/* Login / Logout Summary Strip */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div>
+                    <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Ins</div>
+                    <div className="text-[18px] sm:text-[22px] font-extrabold text-[#15803D]">{loginCount}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAuditModuleFilter("Logins & Logouts")}
+                    className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
+                  >
+                    Filter →
+                  </button>
+                </div>
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div>
+                    <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Sign-Outs</div>
+                    <div className="text-[18px] sm:text-[22px] font-extrabold text-[#8A6200]">{logoutCount}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAuditModuleFilter("Logins & Logouts")}
+                    className="tap text-[11px] font-bold text-[#0B2A5B] hover:text-[#C9971C] cursor-pointer text-left"
+                  >
+                    Filter →
+                  </button>
+                </div>
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-[#EFE4CC] p-2.5 sm:p-4">
+                  <div className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#5B6474]">Last Auth</div>
+                  <div className="text-[11.5px] sm:text-[13px] font-bold text-[#0B2A5B] truncate mt-0.5">
+                    {authLogs[0]
+                      ? `${authLogs[0].timeLabel}`
+                      : "None"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="w-4 h-4 text-[#5B6474] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={auditSearch}
+                    onChange={(e) => setAuditSearch(e.target.value)}
+                    placeholder="Search activity, user, or booking #..."
+                    className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13px]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={exportAuditCsv}
+                  className="h-9 px-3.5 rounded-xl bg-[#0B2A5B] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#E2B544]" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    "All",
+                    "Logins & Logouts",
+                    "Booking",
+                    "Payment",
+                    "Maintenance",
+                    "Approval",
+                    "User",
+                    "Attendance",
+                    "Settings",
+                  ] as const
+                ).map((mod) => (
+                  <button
+                    key={mod}
+                    type="button"
+                    onClick={() => setAuditModuleFilter(mod)}
+                    className={`px-3 py-1 rounded-full text-[12px] font-bold border cursor-pointer ${auditModuleFilter === mod
+                      ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                      : "bg-white text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                      }`}
+                  >
+                    {mod}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2.5">
+                {filteredLogs.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-[#EFE4CC] p-6 text-center text-[13px] text-[#5B6474]">
+                    No activity logs match this filter.
+                  </div>
+                ) : (
+                  filteredLogs.map((log) => {
+                    const href = resolveRecordHref(log);
+                    return (
+                      <div
+                        key={log.id}
+                        className="interactive-row bg-white rounded-2xl border border-[#EFE4CC] p-4 flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B]">
+                              {log.module}
+                            </span>
+                            <span className="font-bold text-[#0B2A5B] text-[14px]">
+                              {log.action}
+                            </span>
+                          </div>
+                          <div className="text-[13px] text-[#5B6474]">{log.detail}</div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {href && (
+                            <Link
+                              href={href}
+                              className="tap text-[12px] font-bold text-[#0B2A5B] hover:text-[#C9971C] inline-flex items-center gap-1"
+                            >
+                              <span>Open</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </Link>
+                          )}
+                          <div className="text-right text-[12px] text-[#6B6560]">
+                            <div className="font-semibold text-[#0B2A5B]">{log.userLabel}</div>
+                            <div>{log.timeLabel}</div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Edit User & Password Dialog */}
+      {editingUser && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-user-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <form
+            onSubmit={handleSaveEditUser}
+            className="w-full max-w-md rounded-2xl bg-white border border-[#EFE4CC] p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="edit-user-dialog-title" className="text-[17px] font-bold text-[#0B2A5B]">
+                  Edit User &amp; Password
+                </h2>
+                <p className="text-[12.5px] text-[#5B6474] mt-0.5">
+                  Update profile details, role, active access, or password.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                aria-label="Close dialog"
+                className="p-1.5 rounded-lg text-[#5B6474] hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editUserError && (
+              <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2 text-[12.5px] font-semibold text-[#C62828]">
+                {editUserError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                  Full Name *
+                </label>
+                <input aria-label="Full Name"
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                    User ID *
+                  </label>
+                  <input aria-label="User ID"
+                    type="text"
+                    value={editUserId}
+                    onChange={(e) => setEditUserId(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                    Role *
+                  </label>
+                  <select
+                    value={editRole}
+                    onChange={(e) => setEditRole(e.target.value as SystemUser["role"])}
+                    aria-label="Edit user role"
+                    className="w-full h-10 px-3 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-bold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                  >
+                    {ROLE_OPTIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-[#5B6474] mb-1">
+                  Password
+                </label>
+                <div className="relative flex items-center">
+                  <input aria-label="Password"
+                    type={showEditPassword ? "text" : "password"}
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    placeholder="Enter new password (min 6 chars)"
+                    className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] text-[13.5px] text-[#0B2A5B] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPassword((prev) => !prev)}
+                    aria-label={showEditPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
+                  >
+                    {showEditPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF7F2] border border-[#EFE4CC] px-3.5 py-2.5 cursor-pointer">
+                <span className="text-[13px] font-semibold text-[#0B2A5B]">Account Active</span>
+                <input
+                  type="checkbox"
+                  checked={editActive}
+                  onChange={(e) => setEditActive(e.target.checked)}
+                  className="w-4 h-4 accent-[#0B2A5B]"
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13.5px] font-bold text-[#0B2A5B] cursor-pointer hover:bg-[#FAF7F2]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-[13.5px] font-bold cursor-pointer hover:bg-[#071D44]"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
+
+      {/* Confirm Remove User Dialog */}
+      {pendingDeleteUser && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="remove-user-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE4CC] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="remove-user-dialog-title" className="text-[17px] font-bold text-[#0B2A5B]">
+                  Remove User Account?
+                </h2>
+                <p className="text-[13px] text-[#5B6474] mt-1">
+                  <strong>{pendingDeleteUser.name}</strong> ({pendingDeleteUser.role} ·{" "}
+                  {pendingDeleteUser.userId}) will be removed from the system users list.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingDeleteUser(null)}
+                aria-label="Close dialog"
+                className="p-1.5 rounded-lg text-[#5B6474] hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteUser(null)}
+                className="px-4 py-2 rounded-xl border border-[#EFE4CC] text-[13.5px] font-bold text-[#0B2A5B] cursor-pointer hover:bg-[#FAF7F2]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  removeUser(pendingDeleteUser.id);
+                  setPendingDeleteUser(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#C62828] text-white text-[13.5px] font-bold cursor-pointer hover:bg-red-700"
+              >
+                Remove User
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </PageShell>
+  );
+}

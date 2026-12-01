@@ -10,7 +10,7 @@ export interface SessionCookiePayload {
   authenticatedAt?: string;
 }
 
-const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString("hex");
+const LOCAL_DEV_FALLBACK_SECRET = "valibhoy-local-dev-session-secret-only";
 
 function getSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim() || process.env.JWT_SECRET?.trim();
@@ -18,7 +18,7 @@ function getSessionSecret(): string {
   if (process.env.NODE_ENV === "production") {
     throw new Error("SESSION_SECRET or JWT_SECRET environment variable must be set in production.");
   }
-  return EPHEMERAL_DEV_SECRET;
+  return LOCAL_DEV_FALLBACK_SECRET;
 }
 
 export function signSessionCookie(payload: SessionCookiePayload): string {

@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME, signSessionCookie } from "@/lib/api/session";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { userId, password, keepMeSignedIn } = body;
+    const { userId, password, keepMeSignedIn, gpsGranted, latitude, longitude } = body;
     const trimmedId = String(userId || "").trim().toLowerCase();
 
     if (!trimmedId || !password) {
@@ -25,6 +25,7 @@ export async function POST(request: Request) {
 
     const result = await backendFetch<{
       success?: boolean;
+      requiresLocation?: boolean;
       token?: string;
       role?: string;
       code?: string;
@@ -32,8 +33,27 @@ export async function POST(request: Request) {
       user?: { userId: string; name: string; role: string };
     }>("/api/auth/login", {
       method: "POST",
-      body: { userId: trimmedId, password, keepMeSignedIn },
+      body: {
+        userId: trimmedId,
+        password,
+        keepMeSignedIn,
+        ...(gpsGranted !== undefined ? { gpsGranted, latitude, longitude } : {}),
+      },
     });
+
+    if (result.data?.requiresLocation) {
+      return NextResponse.json(
+        {
+          success: false,
+          requiresLocation: true,
+          code: result.data.code || "LOCATION_REQUIRED",
+          message:
+            result.data.message ||
+            "Location permission is required to sign in as Manager or Staff.",
+        },
+        { status: 200 }
+      );
+    }
 
     if (!result.ok || !result.data.success || !result.data.token) {
       return NextResponse.json(

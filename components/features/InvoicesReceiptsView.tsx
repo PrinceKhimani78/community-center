@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Image from "next/image";
-import { Calendar, Download, FileText, Info, MapPin, Phone, Printer, ShieldCheck, User } from "lucide-react";
+import { Calendar, Download, FileText, Info, Loader2, MapPin, Phone, Printer, ShieldCheck, User } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import PageShell from "@/components/common/PageShell";
 import { countBookingDays, formatBookingCode, getBookingBalance } from "@/lib/utils/bookings";
@@ -130,10 +129,169 @@ export default function InvoicesReceiptsView({
   const centrePhone = systemSettings.centrePhone?.trim();
 
   const invoiceRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
-  const handlePrintOrPdf = () => {
+  const fileCode = `${activeDocMeta.prefix}${booking.receiptNo.padStart(4, "0")}`;
+
+  const waitForImagesReady = async (root: HTMLElement) => {
+    const imgs = Array.from(root.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map(async (img) => {
+        if (!img.complete || img.naturalWidth === 0) {
+          await new Promise<void>((resolve) => {
+            const done = () => resolve();
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+            setTimeout(done, 1500);
+          });
+        }
+        if (typeof img.decode === "function") {
+          try {
+            await img.decode();
+          } catch {
+            // Ignore decode failures on non-critical images
+          }
+        }
+      })
+    );
+  };
+
+  const handleDownloadPdf = async () => {
     const node = invoiceRef.current;
-    if (!node) {
+    if (!node || isGeneratingPdf) {
+      if (!node) window.print();
+      return;
+    }
+
+    setIsGeneratingPdf(true);
+    setPdfNotice(null);
+
+    try {
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+      await waitForImagesReady(node);
+
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import("html2canvas-pro"),
+        import("jspdf"),
+      ]);
+
+      const canvas = await html2canvas(node, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#FFFFFF",
+        logging: false,
+        windowWidth: 1024,
+        scrollX: 0,
+        scrollY: 0,
+        onclone: (clonedDoc) => {
+          const clonedNode = clonedDoc.getElementById("printable-invoice");
+          if (clonedNode) {
+            clonedNode.style.width = "794px";
+            clonedNode.style.maxWidth = "794px";
+            clonedNode.style.margin = "0";
+            clonedNode.style.boxShadow = "none";
+          }
+        },
+      });
+
+      const imgData = canvas.toDataURL("image/jpeg", 0.96);
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 5;
+      const maxWidth = pageWidth - margin * 2;
+      const maxHeight = pageHeight - margin * 2;
+
+      const imgRatio = canvas.width / canvas.height;
+      let renderWidth = maxWidth;
+      let renderHeight = renderWidth / imgRatio;
+      if (renderHeight > maxHeight) {
+        renderHeight = maxHeight;
+        renderWidth = renderHeight * imgRatio;
+      }
+      const offsetX = (pageWidth - renderWidth) / 2;
+      const offsetY = margin;
+
+      pdf.addImage(imgData, "JPEG", offsetX, offsetY, renderWidth, renderHeight, undefined, "FAST");
+
+      const fileName = `${fileCode}.pdf`;
+      const pdfBlob = pdf.output("blob");
+      const isIOS =
+        typeof navigator !== "undefined" &&
+        /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isAndroid =
+        typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+      const isStandalone =
+        typeof window !== "undefined" &&
+        (window.matchMedia?.("(display-mode: standalone)").matches ||
+          Boolean((window.navigator as unknown as { standalone?: boolean }).standalone));
+
+      // On mobile / installed PWA ("app"), use the native OS Share/Save sheet if file sharing is available
+      if (isIOS || isAndroid || isStandalone) {
+        try {
+          const pdfFile = new File([pdfBlob], fileName, { type: "application/pdf" });
+          if (
+            typeof navigator !== "undefined" &&
+            typeof navigator.canShare === "function" &&
+            navigator.canShare({ files: [pdfFile] })
+          ) {
+            await navigator.share({
+              files: [pdfFile],
+              title: fileName,
+            });
+            return;
+          }
+        } catch (shareErr) {
+          if (shareErr instanceof Error && shareErr.name === "AbortError") {
+            return;
+          }
+          // Fall through to standard download fallback
+        }
+      }
+
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (isIOS && isStandalone) {
+        // Standalone iOS webviews may preview inline when download attribute is ignored
+        window.open(blobUrl, "_blank", "noopener");
+      }
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch {
+      setPdfNotice("Could not build PDF automatically — opening print dialog instead.");
+      handlePrint();
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
+  const handlePrint = () => {
+    const isIOS =
+      typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(display-mode: standalone)").matches ||
+        Boolean((window.navigator as unknown as { standalone?: boolean }).standalone));
+
+    const node = invoiceRef.current;
+    // Hidden 0x0 iframes are ignored by iOS Safari / standalone PWA; print main document directly
+    if (!node || isIOS || isStandalone) {
       window.print();
       return;
     }
@@ -167,7 +325,7 @@ export default function InvoicesReceiptsView({
   <head>
     <meta charset="utf-8" />
     <base href="${window.location.origin}/" />
-    <title>${activeDocMeta.prefix}${booking.receiptNo.padStart(4, "0")}</title>
+    <title>${fileCode}</title>
     ${headStyles}
     <style>
       @page { size: A4 portrait; margin: 3.5mm 5mm; }
@@ -285,28 +443,45 @@ export default function InvoicesReceiptsView({
 
               <button
                 type="button"
-                onClick={handlePrintOrPdf}
+                disabled={isGeneratingPdf}
+                onClick={() => void handleDownloadPdf()}
                 style={{
                   minHeight: "44px",
                   background: "linear-gradient(135deg, #071E47 0%, #0B2A5B 100%)",
                   color: "#FFFFFF",
                   borderRadius: "12px",
+                  opacity: isGeneratingPdf ? 0.75 : 1,
                 }}
-                className="interactive-btn w-full text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="interactive-btn w-full text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-wait"
               >
-                <Download className="w-4 h-4" />
-                <span>Download PDF</span>
+                {isGeneratingPdf ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Preparing PDF...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    <span>Download PDF</span>
+                  </>
+                )}
               </button>
 
               <button
                 type="button"
-                onClick={handlePrintOrPdf}
+                onClick={handlePrint}
                 style={{ minHeight: "42px" }}
                 className="interactive-btn w-full rounded-xl bg-white border border-[#0B2A5B]/30 text-[#0B2A5B] text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print</span>
               </button>
+
+              {pdfNotice && (
+                <p className="text-[11.5px] font-semibold text-[#8A6510] bg-[#FAF5EB] border border-[#EFE4CC] rounded-xl px-3 py-2">
+                  {pdfNotice}
+                </p>
+              )}
             </div>
           </aside>
 

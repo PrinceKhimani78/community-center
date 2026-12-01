@@ -8,6 +8,7 @@ import { useDashboard } from "@/lib/context/DashboardContext";
 import type { PaymentMode, PaymentRecord } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import StatusBadge from "@/components/common/StatusBadge";
+import NumericInput from "@/components/common/NumericInput";
 import {
   getTodayISO,
   formatShortDate,
@@ -641,11 +642,13 @@ function PaymentsContent() {
                         <label className="block text-[12px] font-semibold text-[#14213D] mb-1">
                           Amount (₹)
                         </label>
-                        <input aria-label="Amount (₹)"
-                          type="number"
+                        <NumericInput
+                          aria-label="Amount (₹)"
                           min={1}
+                          emptyFallback={0}
+                          blankWhenZero
                           value={expAmount}
-                          onChange={(e) => setExpAmount(Number(e.target.value))}
+                          onValueChange={setExpAmount}
                           className="w-full h-10 rounded-xl border border-[#E5D9BF] bg-white px-3 text-[13px] font-bold"
                         />
                       </div>
@@ -822,12 +825,14 @@ function PaymentsContent() {
               <label className="block text-[12px] font-semibold text-[#14213D] mb-1.5">
                 Amount (₹)
               </label>
-              <input aria-label="Amount (₹)"
-                type="number"
+              <NumericInput
+                aria-label="Amount (₹)"
                 min={1}
                 required
+                emptyFallback={0}
+                blankWhenZero
                 value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
+                onValueChange={setAmount}
                 style={{ minHeight: "42px" }}
                 className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3.5 text-[14px] font-bold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
               />

@@ -17,6 +17,7 @@ import {
 import { useDashboard } from "@/lib/context/DashboardContext";
 import type { HallCheckItem } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
+import NumericInput from "@/components/common/NumericInput";
 import { formatBookingCode } from "@/lib/utils/bookings";
 import { compressImageFiles } from "@/lib/utils/imageCompression";
 
@@ -692,16 +693,16 @@ export default function PropertyInspectionView({
                         />
                         <div className="sm:col-span-4 flex items-center gap-1.5">
                           <span className="text-[12px] font-bold text-[#C62828]">₹</span>
-                          <input
-                            type="number"
+                          <NumericInput
                             min={0}
                             max={booking.deposit}
+                            emptyFallback={0}
                             value={item.issueCost}
-                            onChange={(e) =>
+                            onValueChange={(val) =>
                               updateCheckItem(
                                 item.id,
                                 "Issue",
-                                Math.max(0, Number(e.target.value || 0)),
+                                Math.max(0, val),
                                 item.note,
                                 350
                               )
@@ -990,13 +991,14 @@ export default function PropertyInspectionView({
                   <label className="block text-[11px] font-semibold text-[#5B6474] mb-1">
                     Rate (₹/unit)
                   </label>
-                  <input aria-label="Rate (₹/unit)"
-                    type="number"
+                  <NumericInput
+                    aria-label="Rate (₹/unit)"
                     min={0}
-                    step="0.5"
+                    allowDecimal
+                    emptyFallback={0}
                     value={electricityRateInput}
-                    onChange={(e) => {
-                      setElectricityRateInput(Math.max(0, Number(e.target.value || 0)));
+                    onValueChange={(val) => {
+                      setElectricityRateInput(Math.max(0, val));
                       setMeterNotice(null);
                     }}
                     className="w-full h-11 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[13px] font-bold text-[#0B2A5B]"

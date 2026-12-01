@@ -8,6 +8,7 @@ import { useDashboard } from "@/lib/context/DashboardContext";
 import type { DepositDeductionItem, DepositRefundRecord, PaymentMode } from "@/lib/mock/dashboard";
 import PageShell from "@/components/common/PageShell";
 import AppLoading from "@/components/common/AppLoading";
+import NumericInput from "@/components/common/NumericInput";
 import { formatBookingCode } from "@/lib/utils/bookings";
 
 function DepositRefundContent() {
@@ -394,20 +395,22 @@ function DepositRefundInner({ currentRefund }: { currentRefund: DepositRefundRec
                       Photos / Amount (₹)
                     </label>
                     <div className="flex gap-1.5">
-                      <input aria-label="Photos / Amount (₹)"
-                        type="number"
+                      <NumericInput
+                        aria-label="Photos"
                         min={0}
                         max={10}
+                        emptyFallback={0}
                         value={dedPhotos}
-                        onChange={(e) => setDedPhotos(Number(e.target.value))}
+                        onValueChange={setDedPhotos}
                         className="w-14 h-9 rounded-lg border border-[#E5D9BF] bg-white px-2 text-[12.5px]"
                         title="Photo count"
                       />
-                      <input aria-label="Photos / Amount (₹)"
-                        type="number"
+                      <NumericInput
+                        aria-label="Amount (₹)"
                         min={0}
+                        emptyFallback={0}
                         value={dedAmount}
-                        onChange={(e) => setDedAmount(Number(e.target.value))}
+                        onValueChange={setDedAmount}
                         className="flex-1 h-9 rounded-lg border border-[#E5D9BF] bg-white px-2.5 text-[12.5px] font-bold"
                       />
                     </div>

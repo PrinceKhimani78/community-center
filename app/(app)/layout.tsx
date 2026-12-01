@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
+import GeofenceSessionGuard from "@/components/common/GeofenceSessionGuard";
 import { DashboardProvider } from "@/lib/context/DashboardContext";
 import { getSessionPayload } from "@/lib/api/backend";
 
@@ -37,6 +38,7 @@ export default async function AppLayout({
         {/* Content Area with Topbar */}
         <div className="flex-1 flex flex-col min-w-0">
           <Topbar />
+          <GeofenceSessionGuard />
           <main style={{ backgroundColor: "#FAF5EB" }} className="flex-1 pb-20 lg:pb-0 print:pb-0 print:bg-white">
             {children}
           </main>

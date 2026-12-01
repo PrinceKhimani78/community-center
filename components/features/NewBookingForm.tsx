@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useDashboard } from "@/lib/context/DashboardContext";
 import BookingDatePicker from "@/components/common/BookingDatePicker";
+import NumericInput from "@/components/common/NumericInput";
 import type { BookingRecord, BookingStatus, HallName, PaymentMode } from "@/lib/mock/dashboard";
 import {
   AC_SURCHARGE_PER_FLOOR,
@@ -102,7 +103,7 @@ export default function NewBookingForm({
   onSaved,
 }: NewBookingFormProps) {
   const router = useRouter();
-  const { role, systemSettings, applicants, bookings, tickets, addBooking, updateBooking, addApplicant } = useDashboard();
+  const { role, isHydrated, systemSettings, applicants, bookings, tickets, addBooking, updateBooking, addApplicant } = useDashboard();
 
   const isEdit = Boolean(editBooking);
   const requiresBookingApproval =
@@ -197,6 +198,24 @@ export default function NewBookingForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showAdvanceErrorDialog, setShowAdvanceErrorDialog] = useState(false);
+  const [unavailableDialogMessage, setUnavailableDialogMessage] = useState<string | null>(null);
+  const hasManualDatePickRef = useRef(Boolean(editBooking || initialDateISO));
+  const dateTimeSectionRef = useRef<HTMLElement>(null);
+
+  // Once live bookings hydrate, move untouched default start date off any newly loaded conflicts
+  useEffect(() => {
+    if (!isHydrated || isEdit || initialDateISO || hasManualDatePickRef.current) return;
+    if (getHallDateConflict(dateISO, hall, bookings, tickets).available) return;
+    let candidate = todayISO;
+    for (let i = 0; i < 60; i++) {
+      if (getHallDateConflict(candidate, hall, bookings, tickets).available) {
+        setDateISO(candidate);
+        setEndDateISO((prev) => (prev < candidate ? addOneDayISO(candidate) : prev));
+        break;
+      }
+      candidate = addOneDayISO(candidate);
+    }
+  }, [bookings, dateISO, hall, initialDateISO, isEdit, isHydrated, tickets, todayISO]);
 
   const effectiveEndISO = isMultiDay && endDateISO >= dateISO ? endDateISO : undefined;
   const totalDays = countBookingDays(dateISO, effectiveEndISO);
@@ -289,21 +308,28 @@ export default function NewBookingForm({
     setFormError(null);
 
     if (!dateISO) {
-      setFormError("Please select a start date.");
+      const msg = "Please select a start date.";
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
       return;
     }
     if (!isEdit && isDateInPast(dateISO)) {
-      setFormError("Bookings cannot be scheduled for past dates. Please choose today or a future date.");
+      const msg =
+        "Bookings cannot be scheduled for past dates. Please choose today or a future date.";
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
       return;
     }
     if (isMultiDay && endDateISO < dateISO) {
-      setFormError("End date cannot be earlier than start date.");
+      const msg = "End date cannot be earlier than start date.";
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
       return;
     }
     if (selectedHallStatus && !selectedHallStatus.available) {
-      setFormError(
-        `${hall} is already unavailable on ${dateRangeLabel} (${selectedHallStatus.note}). Please pick another date or hall.`
-      );
+      const msg = `${hall} is already unavailable on ${dateRangeLabel} (${selectedHallStatus.note}). Please pick another date or hall.`;
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
       return;
     }
 
@@ -428,9 +454,12 @@ export default function NewBookingForm({
         onSaved?.(created.receiptNo);
       }
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Could not save booking. Please check details and try again."
-      );
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not save booking. Please check details and try again.";
+      setFormError(msg);
+      setUnavailableDialogMessage(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -603,11 +632,12 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 Expected Guests
               </label>
-              <input aria-label="Expected Guests"
-                type="number"
+              <NumericInput
+                aria-label="Expected Guests"
                 min={10}
+                emptyFallback={10}
                 value={guests}
-                onChange={(e) => setGuests(Number(e.target.value))}
+                onValueChange={setGuests}
                 style={{ minHeight: "44px" }}
                 className="w-full rounded-xl border border-[#E5D9BF] bg-[#FAF7F2] px-3.5 text-[13.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
               />
@@ -647,6 +677,7 @@ export default function NewBookingForm({
 
         {/* 2. Date & Time */}
         <section
+          ref={dateTimeSectionRef}
           style={{
             backgroundColor: "#FFFFFF",
             border: "1.5px solid rgba(226, 181, 68, 0.35)",
@@ -684,7 +715,9 @@ export default function NewBookingForm({
               <BookingDatePicker
                 value={dateISO}
                 onChange={(next) => {
+                  hasManualDatePickRef.current = true;
                   setDateISO(next);
+                  setFormError(null);
                   if (isMultiDay && endDateISO < next) {
                     setEndDateISO(addOneDayISO(next));
                   }
@@ -706,7 +739,11 @@ export default function NewBookingForm({
                 </label>
                 <BookingDatePicker
                   value={endDateISO}
-                  onChange={setEndDateISO}
+                  onChange={(next) => {
+                    hasManualDatePickRef.current = true;
+                    setEndDateISO(next);
+                    setFormError(null);
+                  }}
                   hall={hall}
                   bookings={bookings}
                   tickets={tickets}
@@ -863,13 +900,14 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>Hall Rent (₹)</span>
               </label>
-              <input aria-label="Hall Rent (₹)"
-                type="number"
+              <NumericInput
+                aria-label="Hall Rent (₹)"
                 min={0}
                 disabled={!isFreeUse}
                 placeholder="0"
-                value={isFreeUse ? (manualHallRent === 0 ? "" : manualHallRent) : effectiveHallRent}
-                onChange={(e) => setManualHallRent(Math.max(0, Number(e.target.value || 0)))}
+                blankWhenZero
+                value={isFreeUse ? manualHallRent : effectiveHallRent}
+                onValueChange={(val) => setManualHallRent(Math.max(0, val))}
                 onBlur={() => {
                   if (effectivePaid > totalCharge) setShowAdvanceErrorDialog(true);
                 }}
@@ -883,16 +921,17 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>A.C. Charges (₹)</span>
               </label>
-              <input aria-label="A.C. Charges (₹)"
-                type="number"
+              <NumericInput
+                aria-label="A.C. Charges (₹)"
                 min={0}
                 disabled={!isFreeUse}
                 placeholder="0"
-                value={isFreeUse ? (manualAcCharge === 0 ? "" : manualAcCharge) : effectiveAcCharge}
-                onChange={(e) => {
-                  const val = Math.max(0, Number(e.target.value || 0));
-                  setManualAcCharge(val);
-                  if (val > 0 && !isAC) setIsAC(true);
+                blankWhenZero
+                value={isFreeUse ? manualAcCharge : effectiveAcCharge}
+                onValueChange={(val) => {
+                  const next = Math.max(0, val);
+                  setManualAcCharge(next);
+                  if (next > 0 && !isAC) setIsAC(true);
                 }}
                 onBlur={() => {
                   if (effectivePaid > totalCharge) setShowAdvanceErrorDialog(true);
@@ -907,13 +946,14 @@ export default function NewBookingForm({
                 {!isFreeUse && <Lock className="w-3 h-3 text-[#5B6474]" />}
                 <span>Security Deposit (₹)</span>
               </label>
-              <input aria-label="Security Deposit (₹)"
-                type="number"
+              <NumericInput
+                aria-label="Security Deposit (₹)"
                 min={0}
                 disabled={!isFreeUse}
                 placeholder="0"
-                value={isFreeUse ? (manualDeposit === 0 ? "" : manualDeposit) : effectiveDeposit}
-                onChange={(e) => setManualDeposit(Math.max(0, Number(e.target.value || 0)))}
+                blankWhenZero
+                value={isFreeUse ? manualDeposit : effectiveDeposit}
+                onValueChange={(val) => setManualDeposit(Math.max(0, val))}
                 onBlur={() => {
                   if (effectivePaid > totalCharge) setShowAdvanceErrorDialog(true);
                 }}
@@ -926,12 +966,13 @@ export default function NewBookingForm({
               <label className="block text-[12.5px] font-semibold text-[#14213D] mb-1.5">
                 {isEdit ? "Paid So Far (₹)" : "Advance Paid (₹)"}
               </label>
-              <input
-                type="number"
+              <NumericInput
+                aria-label={isEdit ? "Paid So Far (₹)" : "Advance Paid (₹)"}
                 min={0}
                 placeholder="0"
-                value={paid === 0 ? "" : paid}
-                onChange={(e) => setPaid(Math.max(0, Number(e.target.value || 0)))}
+                blankWhenZero
+                value={paid}
+                onValueChange={(val) => setPaid(Math.max(0, val))}
                 onBlur={() => {
                   if (effectivePaid > totalCharge) setShowAdvanceErrorDialog(true);
                 }}
@@ -1201,6 +1242,58 @@ export default function NewBookingForm({
           </div>
         </section>
       </div>
+
+      {unavailableDialogMessage && typeof document !== "undefined" && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unavailable-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
+        >
+          <div className="bg-white rounded-2xl border-2 border-[#FECACA] max-w-md w-full p-6 shadow-2xl space-y-4 animate-check-pop">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-[#C62828]" />
+              </div>
+              <div>
+                <h3
+                  id="unavailable-dialog-title"
+                  className="text-[17px] font-bold text-[#991B1B]"
+                >
+                  Selected Date Unavailable
+                </h3>
+                <p className="text-[13.5px] font-semibold text-[#7F1D1D] mt-1.5 leading-relaxed">
+                  {unavailableDialogMessage}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setUnavailableDialogMessage(null)}
+                className="px-4 py-2.5 rounded-xl border border-[#EFE4CC] text-[#5B6474] text-[13px] font-bold hover:bg-[#FAF5EB] cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnavailableDialogMessage(null);
+                  dateTimeSectionRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  });
+                }}
+                className="interactive-btn px-4 py-2.5 rounded-xl bg-[#0B2A5B] text-white text-[13px] font-bold cursor-pointer"
+              >
+                Choose Another Date / Hall
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {showAdvanceErrorDialog && typeof document !== "undefined" && createPortal(
         <div

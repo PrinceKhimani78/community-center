@@ -8,6 +8,34 @@ export const CENTRE_COORDINATES = {
 
 export const GEOFENCE_RADIUS_METERS = 200;
 
+export const GEOFENCE_LOGOUT_GRACE_MS = 15 * 60 * 1000;
+
+const GEOFENCE_OUT_STORAGE_PREFIX = "valibhoy_geofence_out_since:";
+
+export function getGeofenceOutStorageKey(userId: string): string {
+  return `${GEOFENCE_OUT_STORAGE_PREFIX}${String(userId || "manager").toLowerCase()}`;
+}
+
+export function clearGeofenceOutState(userId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (userId) {
+      window.localStorage.removeItem(getGeofenceOutStorageKey(userId));
+      return;
+    }
+    const keysToDelete: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(GEOFENCE_OUT_STORAGE_PREFIX)) {
+        keysToDelete.push(k);
+      }
+    }
+    keysToDelete.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 const EARTH_RADIUS_METERS = 6371000;
 
 function toRadians(deg: number): number {
