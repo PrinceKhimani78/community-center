@@ -22,6 +22,7 @@ import ActionList from "@/components/dashboard/ActionList";
 import { subscribeToPushNotifications } from "@/lib/utils/push";
 
 type NotifTab = "todo" | "All" | "Attendance" | "Money" | "Bookings" | "Repairs";
+type ReadFilter = "all" | "unread" | "read";
 
 export default function NotificationsPage() {
   const {
@@ -34,6 +35,7 @@ export default function NotificationsPage() {
   } = useDashboard();
   const isAdmin = role === "admin";
   const [selectedTab, setSelectedTab] = useState<NotifTab | null>(null);
+  const [readFilter, setReadFilter] = useState<ReadFilter>("all");
   const activeTab: NotifTab = isAdmin ? (selectedTab ?? "All") : "todo";
   const [pushState, setPushState] = useState<"idle" | "enabled" | "unsupported" | "denied">("idle");
   const [pushBusy, setPushBusy] = useState(false);
@@ -79,9 +81,16 @@ export default function NotificationsPage() {
     }
   };
 
-  const filtered = notifications.filter(
+  const categoryFiltered = notifications.filter(
     (n) => activeTab === "All" || n.category === activeTab
   );
+  const unreadInTabCount = categoryFiltered.filter((n) => n.unread).length;
+  const readInTabCount = categoryFiltered.length - unreadInTabCount;
+  const filtered = categoryFiltered.filter((n) => {
+    if (readFilter === "unread") return n.unread;
+    if (readFilter === "read") return !n.unread;
+    return true;
+  });
 
   const tabs: TabItem<NotifTab>[] = isAdmin
     ? [
@@ -188,12 +197,56 @@ export default function NotificationsPage() {
         ariaLabel="Notification tabs"
       />
 
-      <div key={activeTab} className="animate-tab-enter space-y-3">
+      {activeTab !== "todo" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-[#EFE4CC] px-4 py-2.5">
+          <span className="text-[12px] font-semibold text-[#5B6474]">Status Filter</span>
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: "all" as const, label: "All", count: categoryFiltered.length },
+                { id: "unread" as const, label: "Unread", count: unreadInTabCount },
+                { id: "read" as const, label: "Read", count: readInTabCount },
+              ]
+            ).map((opt) => {
+              const active = readFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setReadFilter(opt.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold border transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#0B2A5B] text-white border-[#0B2A5B]"
+                      : "bg-[#FAF7F2] text-[#14213D] border-[#EFE4CC] hover:border-[#E2B544]"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10.5px] ${
+                      active
+                        ? "bg-[#E2B544] text-[#041535]"
+                        : "bg-white text-[#0B2A5B] border border-[#EFE4CC]"
+                    }`}
+                  >
+                    {opt.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div key={`${activeTab}-${readFilter}`} className="animate-tab-enter space-y-3">
         {activeTab === "todo" ? (
           <ActionList />
         ) : filtered.length === 0 ? (
           <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[13.5px] text-[#5B6474]">
-            No alerts in this category yet.
+            {readFilter === "unread"
+              ? "No unread alerts in this category."
+              : readFilter === "read"
+                ? "No read alerts in this category yet."
+                : "No alerts in this category yet."}
           </div>
         ) : (
           filtered.map((n, idx) => (
@@ -217,7 +270,18 @@ export default function NotificationsPage() {
                   }`}
                 />
                 <div>
-                  <h3 className="font-bold text-[#0B2A5B] text-[15px]">{n.title}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-bold text-[#0B2A5B] text-[15px]">{n.title}</h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                        n.unread
+                          ? "bg-[#FEF3C7] text-[#92400E]"
+                          : "bg-[#EFE4CC]/60 text-[#5B6474]"
+                      }`}
+                    >
+                      {n.unread ? "Unread" : "Read"}
+                    </span>
+                  </div>
                   <p className="text-[13.5px] text-[#5B6474] mt-0.5">{n.detail}</p>
                   <span className="text-[11.5px] text-[#6B6560] mt-1 inline-block">
                     {n.category} · {n.timeLabel}
@@ -231,7 +295,7 @@ export default function NotificationsPage() {
                   onClick={() => toggleNotificationRead(n.id)}
                   className="px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-[#FAF5EB] border border-[#EFE4CC] text-[#0B2A5B] cursor-pointer hover:border-[#E2B544]"
                 >
-                  {n.unread ? "Mark Read" : "Unread"}
+                  {n.unread ? "Mark Read" : "Mark Unread"}
                 </button>
                 <Link
                   href={n.href}

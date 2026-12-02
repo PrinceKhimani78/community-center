@@ -50,6 +50,9 @@ export default function InvoicesReceiptsView({
     }
     return bookings[0]?.receiptNo || "";
   });
+  const invoiceRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
   const booking = useMemo(() => {
     if (initialBookingId && selectedBookingNo === initialBookingId) {
@@ -127,10 +130,6 @@ export default function InvoicesReceiptsView({
   const centreName = systemSettings.centreName || "Haji Mohamed Yunus Valibhoy Community Centre";
   const centreLocation = systemSettings.centreLocation || "Dhari, Gujarat, India";
   const centrePhone = systemSettings.centrePhone?.trim();
-
-  const invoiceRef = useRef<HTMLDivElement>(null);
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
   const fileCode = `${activeDocMeta.prefix}${booking.receiptNo.padStart(4, "0")}`;
 
@@ -493,38 +492,57 @@ export default function InvoicesReceiptsView({
               className="bg-white rounded-[18px] border border-[#DCE4EE] shadow-md overflow-hidden print:shadow-none print:border print:border-[#CBD5E1] print:rounded-xl"
               style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
             >
-              {/* TOP LETTERHEAD WITH WAVE ACCENT */}
-              <div className="relative bg-gradient-to-r from-[#F8FAFD] via-white to-[#EEF4FB] px-6 sm:px-9 pt-6 pb-8 print:px-6 print:pt-3 print:pb-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-                  <div className="flex items-center gap-3.5">
-                    <img
-                      src="/logo.png"
-                      alt="Valibhoy Community Centre logo"
-                      width={68}
-                      height={68}
-                      loading="eager"
-                      decoding="sync"
-                      className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs w-16 h-16 print:w-14 print:h-14"
-                    />
-                    <div>
-                      <h2 className="text-[17px] sm:text-[18.5px] font-extrabold text-[#0B2A5B] leading-tight">
-                        {centreName}
-                      </h2>
-                      <p lang="gu" className="notranslate text-[13.5px] font-bold text-[#15803D] mt-0.5">
-                        હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
-                      </p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#475569] mt-1 font-medium">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-[#0B2A5B]" />
-                          {centreLocation}
+              {/* TOP LETTERHEAD WITH PROPERTY PHOTO & WAVE ACCENT */}
+              <div className="relative bg-[#F8FAFD] px-5 sm:px-9 pt-5 pb-9 print:px-6 print:pt-3.5 print:pb-7 overflow-hidden">
+                {/* Right-aligned Property Photo with soft left feathering */}
+                <div
+                  className="absolute inset-y-0 right-0 w-[48%] sm:w-[45%] print:w-[45%] pointer-events-none select-none z-0 overflow-hidden"
+                  aria-hidden="true"
+                >
+                  <img
+                    src="/property-photo.jpg"
+                    alt="Valibhoy Community Centre property"
+                    loading="eager"
+                    decoding="sync"
+                    className="w-full h-full object-cover object-[center_28%] opacity-95"
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, #F8FAFD 0%, rgba(248, 250, 253, 0.9) 18%, rgba(248, 250, 253, 0.42) 45%, rgba(248, 250, 253, 0.04) 80%, rgba(248, 250, 253, 0) 100%)",
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center gap-3.5 relative z-20 max-w-[74%] sm:max-w-[64%] print:max-w-[64%]">
+                  <img
+                    src="/logo.png"
+                    alt="Valibhoy Community Centre logo"
+                    width={68}
+                    height={68}
+                    loading="eager"
+                    decoding="sync"
+                    className="rounded-full object-contain border-2 border-[#C9971C] bg-white p-0.5 shrink-0 shadow-xs w-14 h-14 sm:w-16 sm:h-16 print:w-14 print:h-14"
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-[15px] sm:text-[18.5px] font-extrabold text-[#0B2A5B] leading-tight">
+                      {centreName}
+                    </h2>
+                    <p lang="gu" className="notranslate text-[12px] sm:text-[13.5px] font-bold text-[#15803D] mt-0.5">
+                      હાજી મોહમ્મદ યુનુસ વલીભોય કોમ્યુનિટી સેન્ટર
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] sm:text-[12px] text-[#475569] mt-1 font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-[#0B2A5B] shrink-0" />
+                        {centreLocation}
+                      </span>
+                      {centrePhone && (
+                        <span className="notranslate inline-flex items-center gap-1">
+                          <Phone className="w-3.5 h-3.5 text-[#0B2A5B] shrink-0" />
+                          {centrePhone}
                         </span>
-                        {centrePhone && (
-                          <span className="notranslate inline-flex items-center gap-1">
-                            <Phone className="w-3.5 h-3.5 text-[#0B2A5B]" />
-                            {centrePhone}
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -533,7 +551,7 @@ export default function InvoicesReceiptsView({
                 <svg
                   viewBox="0 0 800 38"
                   preserveAspectRatio="none"
-                  className="absolute bottom-0 left-0 w-full h-7 pointer-events-none"
+                  className="absolute bottom-0 left-0 w-full h-7 pointer-events-none z-10"
                 >
                   <path
                     d="M0,12 C220,38 520,-6 800,20 L800,38 L0,38 Z"

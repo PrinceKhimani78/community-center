@@ -218,6 +218,7 @@ export interface StaffAttendanceRecord {
 export interface StaffAttendanceLogEntry {
   id: string;
   staffId: string;
+  userId?: string;
   dateISO: string;
   name: string;
   roleTitle: string;

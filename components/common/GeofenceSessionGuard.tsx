@@ -64,6 +64,7 @@ export default function GeofenceSessionGuard() {
           fetch("/api/auth/logout", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            keepalive: true,
             body: JSON.stringify({
               reason: "geofence_timeout",
               distanceMeters,
@@ -73,7 +74,7 @@ export default function GeofenceSessionGuard() {
                 : {}),
             }),
           }),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
+          new Promise((resolve) => setTimeout(resolve, 10000)),
         ]);
       } catch {
         // Redirect even if network fails
@@ -214,6 +215,11 @@ export default function GeofenceSessionGuard() {
 
   // Restore stored countdown state & monitor GPS continuously while enforced
   useEffect(() => {
+    // Wait for bootstrap hydration so initial unhydrated state never wipes an active 15-min timer
+    if (!isHydrated) {
+      return;
+    }
+
     if (!isEnforced) {
       setOutState(null);
       setModalDismissed(false);
@@ -253,6 +259,7 @@ export default function GeofenceSessionGuard() {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
+        setNowMs(Date.now());
         const storedNow = readStoredOutSince();
         if (storedNow && Date.now() - storedNow >= GEOFENCE_LOGOUT_GRACE_MS) {
           void performAutoLogout(outStateRef.current?.distanceMeters ?? null, {
@@ -280,6 +287,7 @@ export default function GeofenceSessionGuard() {
     checkLocationOnce,
     evaluateCoords,
     isEnforced,
+    isHydrated,
     markOutside,
     performAutoLogout,
     readStoredOutSince,

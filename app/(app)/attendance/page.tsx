@@ -8,6 +8,8 @@ import {
   ArrowRight,
   Bell,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Crosshair,
   Download,
   ExternalLink,
@@ -117,16 +119,57 @@ function readBrowserGeolocation(
   });
 }
 
-function exportAttendanceCsv(rows: StaffAttendanceLogEntry[]) {
+interface DailyAttendanceEntry extends StaffAttendanceLogEntry {
+  punchCount: number;
+}
+
+function toLocalDateISO(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function shiftDateISO(dateISO: string, deltaDays: number): string {
+  const d = new Date(`${dateISO}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateISO;
+  d.setDate(d.getDate() + deltaDays);
+  return toLocalDateISO(d);
+}
+
+function formatAttendanceDayTitle(dateISO: string, todayISO: string): string {
+  const formatted = formatShortDate(dateISO);
+  if (dateISO === todayISO) return `Today · ${formatted}`;
+  if (dateISO === shiftDateISO(todayISO, -1)) return `Yesterday · ${formatted}`;
+  return formatted;
+}
+
+function enumerateDatesDesc(startISO: string, endISO: string, maxDays = 62): string[] {
+  if (!startISO || !endISO || startISO > endISO) return [];
+  const start = new Date(`${startISO}T00:00:00`);
+  const end = new Date(`${endISO}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+
+  const result: string[] = [];
+  const cur = new Date(end.getTime());
+  while (cur >= start && result.length < maxDays) {
+    result.push(toLocalDateISO(cur));
+    cur.setDate(cur.getDate() - 1);
+  }
+  return result;
+}
+
+function exportAttendanceCsv(rows: DailyAttendanceEntry[]) {
   const csvRows = [
-    ["Date", "Staff Name", "Role", "Check In", "Check Out", "Geo Verified", "Latitude", "Longitude", "Status"],
+    ["Date", "Staff Name", "Role", "Check In", "Check Out", "Punches", "Geo Verified", "Latitude", "Longitude", "Status"],
     ...rows.map((r) => [
       formatShortDate(r.dateISO),
       r.name,
       r.roleTitle,
       r.checkInTime,
       r.checkOutTime,
-      r.geoVerified ? "Verified" : "No",
+      String(r.punchCount),
+      r.status === "Absent" ? "Absent" : r.geoVerified ? "Verified" : "No",
       r.latitude !== null && r.latitude !== undefined ? String(r.latitude) : "",
       r.longitude !== null && r.longitude !== undefined ? String(r.longitude) : "",
       r.status,
@@ -147,6 +190,8 @@ function exportAttendanceCsv(rows: StaffAttendanceLogEntry[]) {
 export default function AttendancePage() {
   const {
     role,
+    isHydrated,
+    users,
     myAttendance,
     toggleMyCheckIn,
     staffAttendance,
@@ -313,42 +358,181 @@ export default function AttendancePage() {
     systemSettings.centreName,
   ]);
 
-  // Merge live context updates on today's date with the October log dataset
+  // Use live backend attendance logs once hydrated (avoid mixing old demo data)
   const allAttendanceLogs = useMemo<StaffAttendanceLogEntry[]>(() => {
-    const combined = [...staffAttendanceLogs];
-    const seenIds = new Set(combined.map((c) => c.id));
-    for (const init of INITIAL_ATTENDANCE_LOGS) {
-      if (!seenIds.has(init.id)) {
-        combined.push(init);
+    if (isHydrated) {
+      return staffAttendanceLogs;
+    }
+    return staffAttendanceLogs.length > 0 ? staffAttendanceLogs : INITIAL_ATTENDANCE_LOGS;
+  }, [isHydrated, staffAttendanceLogs]);
+
+  // Active non-Admin staff roster for automatic Absent generation when no punch occurs
+  const trackedStaffRoster = useMemo(() => {
+    const map = new Map<string, { key: string; staffId: string; userId?: string; name: string; roleTitle: string }>();
+    const activeNonAdminUsers = users.filter(
+      (u) => u.active && u.approvalStatus === "Approved" && u.role !== "Admin"
+    );
+
+    for (const u of activeNonAdminUsers) {
+      const key = u.name.trim().toLowerCase();
+      map.set(key, {
+        key,
+        staffId: u.id,
+        userId: u.userId,
+        name: u.name,
+        roleTitle: u.role,
+      });
+    }
+
+    if (map.size === 0) {
+      for (const s of staffAttendance) {
+        if (s.roleTitle.toLowerCase().includes("admin")) continue;
+        const key = s.name.trim().toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            staffId: s.id,
+            name: s.name,
+            roleTitle: s.roleTitle,
+          });
+        }
       }
     }
-    return combined;
-  }, [staffAttendanceLogs]);
 
-  // Date/Calendar + Search filtered logs for Admin
-  const calendarFilteredLogs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allAttendanceLogs.filter((entry) => {
-      let matchesDate = true;
-      if (filterMode === "date") {
-        matchesDate = !selectedDate || entry.dateISO === selectedDate;
-      } else if (filterMode === "month") {
-        matchesDate = !selectedMonth || entry.dateISO.startsWith(selectedMonth);
-      } else if (filterMode === "range") {
-        const afterFrom = !fromDate || entry.dateISO >= fromDate;
-        const beforeTo = !toDate || entry.dateISO <= toDate;
-        matchesDate = afterFrom && beforeTo;
+    return Array.from(map.values());
+  }, [users, staffAttendance]);
+
+  // Build date-wise consolidated rows + automatic Absent entries for dates with no punch
+  const dateConsolidatedLogs = useMemo<DailyAttendanceEntry[]>(() => {
+    // 1. Determine dates in scope for the selected calendar filter
+    let targetDates: string[] = [];
+    if (filterMode === "date") {
+      if (selectedDate) targetDates = [selectedDate];
+    } else if (filterMode === "month") {
+      if (selectedMonth) {
+        const [yStr, mStr] = selectedMonth.split("-");
+        const y = Number(yStr);
+        const m = Number(mStr);
+        if (y && m) {
+          const lastDay = new Date(y, m, 0).getDate();
+          const monthStart = `${selectedMonth}-01`;
+          const monthEnd = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
+          const cappedEnd = monthEnd > todayISO ? todayISO : monthEnd;
+          targetDates = enumerateDatesDesc(monthStart, cappedEnd, 31);
+        }
+      }
+    } else if (filterMode === "range") {
+      if (fromDate && toDate) {
+        const cappedEnd = toDate > todayISO ? todayISO : toDate;
+        targetDates = enumerateDatesDesc(fromDate, cappedEnd, 62);
+      }
+    } else {
+      const uniqueSet = new Set(allAttendanceLogs.map((l) => l.dateISO));
+      uniqueSet.add(todayISO);
+      targetDates = Array.from(uniqueSet).sort((a, b) => b.localeCompare(a));
+    }
+
+    // 2. Group actual punches by dateISO + staff key
+    const logsByDate = new Map<string, StaffAttendanceLogEntry[]>();
+    for (const log of allAttendanceLogs) {
+      const list = logsByDate.get(log.dateISO) || [];
+      list.push(log);
+      logsByDate.set(log.dateISO, list);
+    }
+
+    const result: DailyAttendanceEntry[] = [];
+
+    for (const dISO of targetDates) {
+      const dayLogs = logsByDate.get(dISO) || [];
+      const byPerson = new Map<string, StaffAttendanceLogEntry[]>();
+
+      for (const l of dayLogs) {
+        const pKey = (l.name || l.userId || l.staffId).trim().toLowerCase();
+        const arr = byPerson.get(pKey) || [];
+        arr.push(l);
+        byPerson.set(pKey, arr);
       }
 
-      const matchesQuery =
-        !q ||
+      const coveredKeys = new Set<string>();
+
+      for (const [pKey, punches] of byPerson.entries()) {
+        // punches are newest-first from backend; earliest is last, latest is first
+        const latest = punches[0];
+        const earliest = punches[punches.length - 1];
+        const gpsSource = punches.find(
+          (p) => p.latitude !== null && p.latitude !== undefined && p.longitude !== null && p.longitude !== undefined
+        );
+
+        coveredKeys.add(pKey);
+        if (latest.userId) coveredKeys.add(latest.userId.toLowerCase());
+        if (latest.staffId) coveredKeys.add(latest.staffId.toLowerCase());
+
+        result.push({
+          ...latest,
+          checkInTime: earliest.checkInTime,
+          checkOutTime: latest.checkOutTime,
+          geoVerified: punches.some((p) => p.geoVerified),
+          distanceMeters: gpsSource?.distanceMeters ?? latest.distanceMeters ?? null,
+          latitude: gpsSource?.latitude ?? latest.latitude ?? null,
+          longitude: gpsSource?.longitude ?? latest.longitude ?? null,
+          status: punches.some((p) => p.status === "Late") ? "Late" : latest.status,
+          punchCount: punches.length,
+        });
+      }
+
+      // 3. Auto-mark Absent for any tracked non-Admin staff with no punch on dISO (up to today)
+      if (dISO <= todayISO) {
+        for (const staff of trackedStaffRoster) {
+          const matched =
+            coveredKeys.has(staff.key) ||
+            (staff.userId && coveredKeys.has(staff.userId.toLowerCase())) ||
+            coveredKeys.has(staff.staffId.toLowerCase());
+          if (!matched) {
+            result.push({
+              id: `auto-absent-${dISO}-${staff.key}`,
+              staffId: staff.staffId,
+              userId: staff.userId,
+              dateISO: dISO,
+              name: staff.name,
+              roleTitle: staff.roleTitle,
+              checkInTime: "—",
+              checkOutTime: "—",
+              geoVerified: false,
+              distanceMeters: null,
+              latitude: null,
+              longitude: null,
+              status: "Absent",
+              punchCount: 0,
+            });
+          }
+        }
+      }
+    }
+
+    return result;
+  }, [
+    allAttendanceLogs,
+    filterMode,
+    fromDate,
+    selectedDate,
+    selectedMonth,
+    toDate,
+    todayISO,
+    trackedStaffRoster,
+  ]);
+
+  // Search filtered logs for Admin
+  const calendarFilteredLogs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return dateConsolidatedLogs.filter((entry) => {
+      if (!q) return true;
+      return (
         entry.name.toLowerCase().includes(q) ||
         entry.roleTitle.toLowerCase().includes(q) ||
-        formatShortDate(entry.dateISO).toLowerCase().includes(q);
-
-      return matchesDate && matchesQuery;
+        formatShortDate(entry.dateISO).toLowerCase().includes(q)
+      );
     });
-  }, [allAttendanceLogs, filterMode, selectedDate, selectedMonth, fromDate, toDate, searchQuery]);
+  }, [dateConsolidatedLogs, searchQuery]);
 
   const adminStatusCounts = useMemo(() => {
     return {
@@ -363,6 +547,24 @@ export default function AttendancePage() {
     if (statusFilter === "All") return calendarFilteredLogs;
     return calendarFilteredLogs.filter((e) => e.status === statusFilter);
   }, [calendarFilteredLogs, statusFilter]);
+
+  const adminDateGroups = useMemo(() => {
+    const groups = new Map<string, DailyAttendanceEntry[]>();
+    for (const row of adminVisibleLogs) {
+      const list = groups.get(row.dateISO) || [];
+      list.push(row);
+      groups.set(row.dateISO, list);
+    }
+    return Array.from(groups.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([dateISO, entries]) => ({
+        dateISO,
+        entries,
+        presentCount: entries.filter((e) => e.status === "Present").length,
+        lateCount: entries.filter((e) => e.status === "Late").length,
+        absentCount: entries.filter((e) => e.status === "Absent").length,
+      }));
+  }, [adminVisibleLogs]);
 
   const adminMetrics = useMemo(() => {
     const uniqueDays = new Set(calendarFilteredLogs.map((e) => e.dateISO)).size;
@@ -719,28 +921,86 @@ export default function AttendancePage() {
                 {filterMode !== "all" && (
                   <div className="flex flex-wrap items-center gap-2">
                     {filterMode === "date" && (
-                      <input
-                        type="date"
-                        value={selectedDate}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        aria-label="Select attendance date"
-                        className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDate((prev) => shiftDateISO(prev, -1))}
+                          aria-label="Previous day"
+                          title="Previous day"
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] text-[#0B2A5B] hover:border-[#E2B544] cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <input
+                          type="date"
+                          value={selectedDate}
+                          max={todayISO}
+                          onChange={(e) => setSelectedDate(e.target.value)}
+                          aria-label="Select attendance date"
+                          className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedDate((prev) => {
+                              const next = shiftDateISO(prev, 1);
+                              return next > todayISO ? todayISO : next;
+                            })
+                          }
+                          disabled={selectedDate >= todayISO}
+                          aria-label="Next day"
+                          title="Next day"
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] text-[#0B2A5B] hover:border-[#E2B544] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        {selectedDate !== shiftDateISO(todayISO, -1) && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDate(shiftDateISO(todayISO, -1))}
+                            className="h-9 px-2.5 rounded-lg border border-[#E5D9BF] bg-white text-[12px] font-bold text-[#0B2A5B] hover:border-[#E2B544] cursor-pointer"
+                          >
+                            Yesterday
+                          </button>
+                        )}
+                        {selectedDate !== todayISO && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDate(todayISO)}
+                            className="h-9 px-2.5 rounded-lg bg-[#0B2A5B] text-[12px] font-bold text-white hover:bg-[#143B7B] cursor-pointer"
+                          >
+                            Today
+                          </button>
+                        )}
+                      </div>
                     )}
                     {filterMode === "month" && (
-                      <input
-                        type="month"
-                        value={selectedMonth}
-                        onChange={(e) => setSelectedMonth(e.target.value)}
-                        aria-label="Select attendance month"
-                        className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
-                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="month"
+                          value={selectedMonth}
+                          max={currentMonth}
+                          onChange={(e) => setSelectedMonth(e.target.value)}
+                          aria-label="Select attendance month"
+                          className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2.5 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                        />
+                        {selectedMonth !== currentMonth && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMonth(currentMonth)}
+                            className="h-9 px-2.5 rounded-lg bg-[#0B2A5B] text-[12px] font-bold text-white hover:bg-[#143B7B] cursor-pointer"
+                          >
+                            This Month
+                          </button>
+                        )}
+                      </div>
                     )}
                     {filterMode === "range" && (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <input
                           type="date"
                           value={fromDate}
+                          max={todayISO}
                           onChange={(e) => setFromDate(e.target.value)}
                           aria-label="Attendance from date"
                           className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -749,6 +1009,7 @@ export default function AttendancePage() {
                         <input
                           type="date"
                           value={toDate}
+                          max={todayISO}
                           onChange={(e) => setToDate(e.target.value)}
                           aria-label="Attendance to date"
                           className="h-9 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] px-2 text-[12.5px] font-semibold text-[#0B2A5B] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
@@ -766,9 +1027,19 @@ export default function AttendancePage() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search staff name, role or date..."
-                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] text-[13px] text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
+                    placeholder="Search staff name or role..."
+                    className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#E5D9BF] bg-[#FAF7F2] text-[13px] text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#E2B544]"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5B6474] hover:text-[#0B2A5B] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -856,145 +1127,214 @@ export default function AttendancePage() {
               </div>
             </div>
 
-            {/* Mobile Cards */}
-            <div className="md:hidden space-y-3">
-              {adminVisibleLogs.length === 0 ? (
+            {/* Mobile Date-Wise Cards */}
+            <div className="md:hidden space-y-4">
+              {adminDateGroups.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-[#EFE4CC] p-8 text-center text-[13.5px] text-[#5B6474]">
                   No attendance entries match this calendar filter.
                 </div>
               ) : (
-                adminVisibleLogs.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="bg-white rounded-2xl border border-[#EFE4CC] p-4 space-y-2.5 shadow-2xs"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-bold text-[#0B2A5B] text-[15px]">{entry.name}</div>
-                        <div className="text-[12px] text-[#5B6474]">
-                          {entry.roleTitle} · {formatShortDate(entry.dateISO)}
-                        </div>
-                      </div>
-                      <StatusBadge status={entry.status} />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#F1ECE1] text-[12px]">
-                      <div>
-                        <div className="text-[#5B6474]">Check-in</div>
-                        <div className="notranslate font-bold text-[#0B2A5B]">
-                          {entry.checkInTime}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#5B6474]">Check-out</div>
-                        <div className="notranslate font-semibold text-[#5B6474]">
-                          {entry.checkOutTime}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#5B6474]">Geo &amp; GPS</div>
-                        <div
-                          className={`font-semibold ${
-                            entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"
-                          }`}
-                        >
-                          {entry.geoVerified ? "Verified" : "Off-site"}
-                          {entry.distanceMeters !== null && entry.distanceMeters !== undefined
-                            ? ` (${formatDistanceMeters(entry.distanceMeters)})`
-                            : ""}
-                        </div>
-                        {entry.latitude !== null &&
-                          entry.latitude !== undefined &&
-                          entry.longitude !== null &&
-                          entry.longitude !== undefined && (
-                            <a
-                              href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="notranslate block font-mono text-[10.5px] text-[#2563EB] hover:underline truncate"
-                            >
-                              {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
-                            </a>
-                          )}
+                adminDateGroups.map((group) => (
+                  <div key={group.dateISO} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="notranslate text-[13px] font-extrabold text-[#0B2A5B]">
+                        {formatAttendanceDayTitle(group.dateISO, todayISO)}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                        {group.presentCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
+                            {group.presentCount} Present
+                          </span>
+                        )}
+                        {group.lateCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E]">
+                            {group.lateCount} Late
+                          </span>
+                        )}
+                        {group.absentCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#C62828]">
+                            {group.absentCount} Absent
+                          </span>
+                        )}
                       </div>
                     </div>
+
+                    {group.entries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="bg-white rounded-2xl border border-[#EFE4CC] p-4 space-y-2.5 shadow-2xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-[#0B2A5B] text-[15px]">{entry.name}</div>
+                            <div className="text-[12px] text-[#5B6474] flex flex-wrap items-center gap-1.5">
+                              <span>{entry.roleTitle}</span>
+                              {entry.punchCount > 1 && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#FAF5EB] border border-[#EFE4CC] text-[10.5px] font-semibold text-[#0B2A5B]">
+                                  {entry.punchCount} punches
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <StatusBadge status={entry.status} />
+                        </div>
+                        {entry.status === "Absent" ? (
+                          <div className="pt-2 border-t border-[#F1ECE1] text-[12px] text-[#5B6474]">
+                            No check-in recorded for this date.
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#F1ECE1] text-[12px]">
+                            <div>
+                              <div className="text-[#5B6474]">Check-in</div>
+                              <div className="notranslate font-bold text-[#0B2A5B]">
+                                {entry.checkInTime}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[#5B6474]">Check-out</div>
+                              <div className="notranslate font-semibold text-[#5B6474]">
+                                {entry.checkOutTime}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[#5B6474]">Geo &amp; GPS</div>
+                              <div
+                                className={`font-semibold ${
+                                  entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"
+                                }`}
+                              >
+                                {entry.geoVerified ? "Verified" : "Off-site"}
+                                {entry.distanceMeters !== null && entry.distanceMeters !== undefined
+                                  ? ` (${formatDistanceMeters(entry.distanceMeters)})`
+                                  : ""}
+                              </div>
+                              {entry.latitude !== null &&
+                                entry.latitude !== undefined &&
+                                entry.longitude !== null &&
+                                entry.longitude !== undefined && (
+                                  <a
+                                    href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="notranslate block font-mono text-[10.5px] text-[#2563EB] hover:underline truncate"
+                                  >
+                                    {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
+                                  </a>
+                                )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 ))
               )}
             </div>
 
-            {/* Desktop Table */}
+            {/* Desktop Date-Wise Grouped Table */}
             <div className="hidden md:block bg-white rounded-2xl border border-[#EFE4CC] overflow-hidden shadow-2xs">
               <div className="px-5 py-3.5 border-b border-[#F1ECE1] flex items-center justify-between gap-2">
                 <h2 style={{ color: "#0B2A5B", fontSize: "16px", fontWeight: 700 }}>
-                  Staff Attendance List · {periodLabel}
+                  Date-Wise Attendance · {periodLabel}
                 </h2>
                 <span className="text-[12px] font-semibold text-[#5B6474]">
-                  {adminVisibleLogs.length} record(s)
+                  {adminDateGroups.length} day(s) · {adminVisibleLogs.length} record(s)
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[680px] text-[13.5px]">
+                <table className="w-full text-left border-collapse min-w-[640px] text-[13.5px]">
                   <thead>
                     <tr className="border-b border-[#F1ECE1] bg-[#FAF7F2]/70 text-[12px] text-[#5B6474]">
-                      <th className="py-3 px-5 font-semibold">Date</th>
-                      <th className="py-3 px-4 font-semibold">Staff</th>
+                      <th className="py-3 px-5 font-semibold">Staff</th>
                       <th className="py-3 px-4 font-semibold">Check-in</th>
                       <th className="py-3 px-4 font-semibold">Check-out</th>
-                      <th className="py-3 px-4 font-semibold">Geo</th>
+                      <th className="py-3 px-4 font-semibold">Geo &amp; GPS</th>
                       <th className="py-3 px-5 text-right font-semibold">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1ECE1]">
-                    {adminVisibleLogs.length === 0 ? (
+                    {adminDateGroups.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[#5B6474]">
+                        <td colSpan={5} className="py-10 text-center text-[#5B6474]">
                           No attendance entries match this calendar filter.
                         </td>
                       </tr>
                     ) : (
-                      adminVisibleLogs.map((entry) => (
-                        <tr key={entry.id} className="hover:bg-[#FAF7F2]/70 transition-colors">
-                          <td className="notranslate py-3 px-5 font-medium text-[#5B6474] whitespace-nowrap">
-                            {formatShortDate(entry.dateISO)}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="font-bold text-[#0B2A5B]">{entry.name}</div>
-                            <div className="text-[12px] text-[#5B6474]">{entry.roleTitle}</div>
-                          </td>
-                          <td className="notranslate py-3 px-4 text-[#14213D] font-medium">
-                            {entry.checkInTime}
-                          </td>
-                          <td className="notranslate py-3 px-4 text-[#5B6474]">
-                            {entry.checkOutTime}
-                          </td>
-                          <td className="py-3 px-4 font-semibold">
-                            <div className={entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"}>
-                              {entry.geoVerified ? "Verified" : "Off-site"}
-                              {entry.distanceMeters !== null && entry.distanceMeters !== undefined
-                                ? ` (${formatDistanceMeters(entry.distanceMeters)})`
-                                : ""}
-                            </div>
-                            {entry.latitude !== null &&
-                              entry.latitude !== undefined &&
-                              entry.longitude !== null &&
-                              entry.longitude !== undefined && (
-                                <a
-                                  href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="notranslate inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#2563EB] hover:underline mt-0.5"
-                                >
-                                  <span>
-                                    {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
+                      adminDateGroups.map((group) => (
+                        <React.Fragment key={group.dateISO}>
+                          <tr className="bg-[#FAF5EB]/80 border-y border-[#EFE4CC]">
+                            <td colSpan={5} className="py-2 px-5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="notranslate text-[12.5px] font-extrabold text-[#0B2A5B]">
+                                  {formatAttendanceDayTitle(group.dateISO, todayISO)}
+                                </span>
+                                <div className="flex items-center gap-2 text-[11px] font-bold">
+                                  <span className="text-[#15803D]">{group.presentCount} Present</span>
+                                  {group.lateCount > 0 && (
+                                    <span className="text-[#92400E]">· {group.lateCount} Late</span>
+                                  )}
+                                  <span className="text-[#C62828]">· {group.absentCount} Absent</span>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                          {group.entries.map((entry) => (
+                            <tr key={entry.id} className="hover:bg-[#FAF7F2]/70 transition-colors">
+                              <td className="py-3 px-5">
+                                <div className="font-bold text-[#0B2A5B]">
+                                  {entry.name}
+                                  {entry.punchCount > 1 && (
+                                    <span className="ml-2 px-1.5 py-0.5 rounded bg-[#FAF5EB] border border-[#EFE4CC] text-[10.5px] font-semibold text-[#0B2A5B]">
+                                      {entry.punchCount} punches
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[12px] text-[#5B6474]">{entry.roleTitle}</div>
+                              </td>
+                              <td className="notranslate py-3 px-4 text-[#14213D] font-medium">
+                                {entry.checkInTime}
+                              </td>
+                              <td className="notranslate py-3 px-4 text-[#5B6474]">
+                                {entry.checkOutTime}
+                              </td>
+                              <td className="py-3 px-4 font-semibold">
+                                {entry.status === "Absent" ? (
+                                  <span className="text-[12px] font-normal text-[#5B6474]">
+                                    No check-in recorded
                                   </span>
-                                  <ExternalLink className="w-3 h-3 shrink-0" />
-                                </a>
-                              )}
-                          </td>
-                          <td className="py-3 px-5 text-right">
-                            <StatusBadge status={entry.status} />
-                          </td>
-                        </tr>
+                                ) : (
+                                  <>
+                                    <div className={entry.geoVerified ? "text-[#15803D]" : "text-[#5B6474]"}>
+                                      {entry.geoVerified ? "Verified" : "Off-site"}
+                                      {entry.distanceMeters !== null && entry.distanceMeters !== undefined
+                                        ? ` (${formatDistanceMeters(entry.distanceMeters)})`
+                                        : ""}
+                                    </div>
+                                    {entry.latitude !== null &&
+                                      entry.latitude !== undefined &&
+                                      entry.longitude !== null &&
+                                      entry.longitude !== undefined && (
+                                        <a
+                                          href={`https://maps.google.com/?q=${entry.latitude},${entry.longitude}`}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="notranslate inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#2563EB] hover:underline mt-0.5"
+                                        >
+                                          <span>
+                                            {Number(entry.latitude).toFixed(5)}, {Number(entry.longitude).toFixed(5)}
+                                          </span>
+                                          <ExternalLink className="w-3 h-3 shrink-0" />
+                                        </a>
+                                      )}
+                                  </>
+                                )}
+                              </td>
+                              <td className="py-3 px-5 text-right">
+                                <StatusBadge status={entry.status} />
+                              </td>
+                            </tr>
+                          ))}
+                        </React.Fragment>
                       ))
                     )}
                   </tbody>

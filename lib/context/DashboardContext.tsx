@@ -484,8 +484,33 @@ export function DashboardProvider({
       if (Array.isArray(d.staffAttendance) && d.staffAttendance.length > 0) {
         setStaffAttendance(d.staffAttendance);
       }
-      if (Array.isArray(d.staffAttendanceLogs) && d.staffAttendanceLogs.length > 0) {
+      if (Array.isArray(d.staffAttendanceLogs)) {
         setStaffAttendanceLogs(d.staffAttendanceLogs);
+        // Keep myAttendanceStore synced with backend logs for today (handles auto check-out on logout)
+        const todayKey = getTodayISO();
+        const myLogsToday = (d.staffAttendanceLogs as StaffAttendanceLogEntry[]).filter(
+          (l) =>
+            l.dateISO === todayKey &&
+            ((l.userId && l.userId.toLowerCase() === userId.toLowerCase()) ||
+              l.staffId === `st-${userId}` ||
+              l.staffId === userId)
+        );
+        if (myLogsToday.length > 0) {
+          const openToday = myLogsToday.find((l) => l.checkOutTime === "—");
+          const latestToday = myLogsToday[0];
+          const activeLog = openToday || latestToday;
+          myAttendanceStore.set({
+            checkedIn: Boolean(openToday),
+            checkInTime: activeLog.checkInTime,
+            checkOutTime: openToday ? null : activeLog.checkOutTime,
+            geoVerified: activeLog.geoVerified,
+            distanceMeters: activeLog.distanceMeters ?? null,
+            latitude: activeLog.latitude ?? null,
+            longitude: activeLog.longitude ?? null,
+          });
+        } else {
+          myAttendanceStore.set(INITIAL_MY_ATTENDANCE);
+        }
       }
       if (Array.isArray(d.approvals)) setApprovals(d.approvals);
       if (Array.isArray(d.actionItems)) setActionItems(d.actionItems);
@@ -1540,12 +1565,16 @@ export function DashboardProvider({
           {
             id: `attlog-${Date.now()}`,
             staffId: `st-${userId}`,
+            userId,
             dateISO: todayISO,
             name: actor,
             roleTitle: role === "admin" ? "Trustee / Admin" : "Centre Manager",
             checkInTime: now,
             checkOutTime: "—",
             geoVerified: geo?.withinFence ?? false,
+            distanceMeters: geo?.distanceMeters ?? null,
+            latitude: geo?.latitude ?? null,
+            longitude: geo?.longitude ?? null,
             status: "Present",
           },
           ...prev,
